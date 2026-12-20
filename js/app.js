@@ -781,6 +781,17 @@ $('tapStart').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key 
 boot();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {}));
+  // Pick up new releases: check on launch and whenever the app comes back to the front.
+  // If a new version takes over while Tap to start is still showing, reload straight into it.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !started && !reloading) { reloading = true; location.reload(); }
+  });
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+    .then(reg => {
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {}));
 }
 }
