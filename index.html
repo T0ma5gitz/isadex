@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>IsaDex</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="IsaDex is Isaac's explorer scanner and sticker album: snap a real-world find, sort it, name it, scan it and add it to the collection.">
+<meta name="theme-color" content="#131514">
+<meta name="color-scheme" content="dark">
+<meta name="application-name" content="IsaDex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IsaDex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wardstar Games">
+<meta property="og:title" content="IsaDex">
+<meta property="og:description" content="Isaac's photo compendium for real-world finds. Snap it, sort it, scan it, collect it.">
+<meta property="og:image" content="icons/share.png" id="ogImage">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="1024">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="icons/share.png" id="twImage">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<script>try{var s=JSON.parse(localStorage.getItem("isadex.settings.v1")||"{}");if(s.motion===true||(s.motion==null&&matchMedia("(prefers-reduced-motion: reduce)").matches))document.documentElement.classList.add("rm")}catch(e){}</script>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+  <svg class="wordmark" viewBox="0 0 226 64">
+    <g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke="#F4F7F2">
+        <path d="M7 9 V55"/>
+        <path d="M40 33 Q37 29 32 29 Q26 29 26 35 Q26 40.5 33 42 Q40 43.5 40 49 Q40 55 32.5 55 Q27 55 24.5 51.5"/>
+        <path d="M103 9 V55 H111 A23 23 0 0 0 111 9 Z"/>
+        <path d="M153 42 H179 A13 13 0 1 0 175.2 51.2"/>
+        <path d="M194 29 L216 55 M216 29 L194 55"/>
+      </g>
+      <g stroke="#55D879"><circle cx="70" cy="42" r="13"/><path d="M83 29 V55"/></g>
+    </g>
+  </svg>
+  <p class="splash-by">Wardstar Games</p>
+</div>
+
+<div id="app">
+  <!-- HOME / COLLECTION -->
+  <section class="screen" id="home" data-screen="home">
+    <header class="topbar">
+      <h1 class="brand" aria-label="IsaDex"><span class="wm-slot"></span></h1>
+      <div class="topbar-actions">
+        <button class="icon-btn js-mute" type="button" aria-label="Sound"></button>
+        <button class="icon-btn" type="button" id="openSettings" aria-label="Settings" data-icon="settings"></button>
+      </div>
+    </header>
+
+    <div class="scroll-body">
+      <button class="scan-hero" type="button" id="startScan">
+        <span class="scan-hero-ring" aria-hidden="true"></span>
+        <span class="scan-hero-icon" data-icon="camera" aria-hidden="true"></span>
+        <span class="scan-hero-text"><strong>Scan a find</strong><small>Snap something cool you found</small></span>
+      </button>
+
+      <div id="storageBanner" class="banner" hidden></div>
+
+      <section class="totals" aria-labelledby="totalsTitle">
+        <h2 id="totalsTitle" class="sr-only">Totals</h2>
+        <div class="totals-main">
+          <div><b id="totFinds">0</b><span>finds</span></div>
+          <div><b id="totPoints">0</b><span>Discovery Points</span></div>
+        </div>
+        <div class="totals-cats" id="totCats"></div>
+        <div class="totals-rarity" id="totRarity"></div>
+      </section>
+
+      <nav class="shelf-tabs" role="tablist" aria-label="Collection shelves" id="shelfTabs"></nav>
+      <div id="grid" class="grid" aria-live="polite"></div>
+
+      <section class="milestones" aria-labelledby="msTitle">
+        <h2 id="msTitle">Sticker milestones</h2>
+        <div id="msGrid" class="ms-grid"></div>
+      </section>
+
+      <p class="footnote">Everything stays on this phone. Nothing is uploaded. Rarity, points and condition are just-for-fun app stats, not real values or grades.</p>
+    </div>
+  </section>
+
+  <!-- CAPTURE -->
+  <section class="screen" id="capture" data-screen="capture" hidden>
+    <header class="topbar">
+      <button class="icon-btn" type="button" data-back aria-label="Back" data-icon="close"></button>
+      <h2 class="topbar-title">Take a picture</h2>
+      <button class="icon-btn js-mute" type="button" aria-label="Sound"></button>
+    </header>
+    <div class="cap-body">
+      <div class="viewfinder" id="viewfinder">
+        <video id="video" playsinline muted autoplay></video>
+        <img id="previewImg" alt="Your photo" hidden>
+        <div class="vf-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="vf-msg" id="vfMsg" hidden></div>
+        <div class="flash" id="flash" aria-hidden="true"></div>
+      </div>
+      <div class="cap-controls" id="capLive">
+        <button class="btn ghost" type="button" id="pickPhoto"><span data-icon="image"></span>Photos</button>
+        <button class="shutter" type="button" id="shutter" aria-label="Take picture"><span></span></button>
+        <button class="btn ghost" type="button" id="nativeCam"><span data-icon="camera"></span>Camera</button>
+      </div>
+      <div class="cap-controls" id="capFallback" hidden>
+        <button class="btn primary big" type="button" id="pickPhoto2"><span data-icon="image"></span>Choose a photo</button>
+        <button class="btn ghost big" type="button" id="nativeCam2"><span data-icon="camera"></span>Use phone camera</button>
+      </div>
+      <div class="cap-controls" id="capReview" hidden>
+        <button class="btn ghost big" type="button" id="retake"><span data-icon="retake"></span>Retake</button>
+        <button class="btn primary big" type="button" id="keep"><span data-icon="check"></span>Keep</button>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" hidden>
+    <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+  </section>
+
+  <!-- CATEGORY + NAME -->
+  <section class="screen" id="build" data-screen="build" hidden>
+    <header class="topbar">
+      <button class="icon-btn" type="button" id="buildBack" aria-label="Back" data-icon="back"></button>
+      <h2 class="topbar-title" id="buildTitle">Choose a category</h2>
+      <button class="icon-btn js-mute" type="button" aria-label="Sound"></button>
+    </header>
+    <div class="build-body">
+      <div class="stage-wrap"><div id="buildStage" class="stage-host"></div></div>
+
+      <div id="stepCat" class="step">
+        <label class="field-label" id="catLabel" for="catButton">What kind of find is it?</label>
+        <div class="dropdown" id="catDropdown">
+          <button type="button" class="dropdown-btn" id="catButton" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="catLabel catButtonText">
+            <span id="catButtonText">Choose a category</span><span class="chev" data-icon="chevron"></span>
+          </button>
+          <ul class="dropdown-list" id="catList" role="listbox" aria-labelledby="catLabel" hidden></ul>
+        </div>
+      </div>
+
+      <form id="stepName" class="step" hidden autocomplete="off">
+        <div class="cat-chip-row">
+          <span class="cat-chip" id="catChip"></span>
+          <button type="button" class="link-btn" id="changeCat">Change</button>
+        </div>
+        <label class="field-label" for="nameInput">What did you find, Isaac?</label>
+        <input class="text-input" id="nameInput" name="findName" maxlength="40" placeholder="Type a name" enterkeyhint="done" autocapitalize="words" spellcheck="false" required>
+        <button class="btn primary big wide" type="submit" id="scanIt"><span data-icon="scan"></span>Scan it!</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- SCAN + REVEAL -->
+  <section class="screen" id="reveal" data-screen="reveal" hidden>
+    <header class="topbar">
+      <button class="icon-btn js-motion" type="button" aria-label="Reduced motion"></button>
+      <h2 class="topbar-title" id="revealTitle">Scanning</h2>
+      <button class="icon-btn js-mute" type="button" aria-label="Sound"></button>
+    </header>
+    <div class="reveal-body">
+      <div class="reveal-stage">
+        <div id="revealStage" class="stage-host small"></div>
+        <div class="scanbeam" id="scanbeam" aria-hidden="true"></div>
+        <div class="stamp" id="stamp" aria-hidden="true"></div>
+        <canvas id="confetti" aria-hidden="true"></canvas>
+      </div>
+      <p class="scan-status" id="scanStatus" aria-live="polite">Scanning…</p>
+      <div class="results" id="results" hidden>
+        <div class="res-block" id="resRarity">
+          <h3>Rarity</h3>
+          <div class="wheel-box">
+            <svg id="wheel" viewBox="-110 -110 220 220" aria-hidden="true"></svg>
+            <div class="wheel-pointer" aria-hidden="true"></div>
+          </div>
+          <p class="res-value" id="rarityValue" aria-live="polite">&nbsp;</p>
+        </div>
+        <div class="res-block" id="resPoints">
+          <h3>Discovery Points</h3>
+          <div class="counter" id="counter" aria-hidden="true"></div>
+          <p class="sr-only" id="pointsValue" aria-live="polite"></p>
+        </div>
+        <div class="res-block" id="resCond">
+          <h3>Condition</h3>
+          <div class="meter" id="meter" aria-hidden="true"></div>
+          <p class="res-value" id="condValue" aria-live="polite">&nbsp;</p>
+        </div>
+      </div>
+      <p class="fun-note">Just for fun: IsaDex never checks your photo. Isaac picks the category; the stats are made up by the app.</p>
+    </div>
+    <footer class="reveal-actions">
+      <button class="btn ghost big" type="button" id="skip"><span data-icon="skip"></span>Skip</button>
+      <div id="doneActions" class="done-actions" hidden>
+        <button class="btn ghost big" type="button" id="scanAnother"><span data-icon="camera"></span>Scan another</button>
+        <button class="btn primary big" type="button" id="viewFind"><span data-icon="check"></span>See my find</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- DETAIL -->
+  <section class="screen" id="detail" data-screen="detail" hidden>
+    <header class="topbar">
+      <button class="icon-btn" type="button" data-back aria-label="Back to collection" data-icon="back"></button>
+      <h2 class="topbar-title">Find</h2>
+      <button class="icon-btn js-mute" type="button" aria-label="Sound"></button>
+    </header>
+    <div class="scroll-body" id="detailBody"></div>
+  </section>
+</div>
+
+<!-- Dialog layer -->
+<div class="sheet-layer" id="sheetLayer" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
