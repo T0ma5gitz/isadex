@@ -51,6 +51,8 @@ export const MILESTONES = [
   { id: 'ultra', title: 'Ultra Hunter', desc: 'Find something Ultra Rare', icon: 'crown', test: s => s.rar.ultra >= 1 },
   { id: 'pristine', title: 'Sharp Eye', desc: 'A Pristine find', icon: 'sparkle', test: s => s.pristine >= 1 },
   { id: 'k1', title: '1,000 Club', desc: 'Reach 1,000 Discovery Points', icon: 'bolt', test: s => s.points >= 1000 },
+  { id: 'k10', title: '10,000 Club', desc: 'Reach 10,000 Discovery Points', icon: 'rocket', test: s => s.points >= 10000 },
+  { id: 'k100', title: '100,000 Club', desc: 'Reach 100,000 Discovery Points', icon: 'planet', test: s => s.points >= 100000 },
 ];
 
 export function summarise(finds) {

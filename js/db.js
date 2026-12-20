@@ -115,6 +115,3 @@ export async function persist() {
   try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch {}
 }
 
-export async function estimate() {
-  try { return navigator.storage?.estimate ? await navigator.storage.estimate() : null; } catch { return null; }
-}

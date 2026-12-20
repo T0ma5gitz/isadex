@@ -1,4 +1,4 @@
-// IsaDex v1 — main app. Everything runs and saves on-device; no network calls.
+// IsaDex — main app. Everything runs and saves on-device; no network calls.
 import * as db from './db.js';
 import { sfx, unlock, setMuted, isMuted } from './sound.js';
 import * as image from './image.js';
@@ -672,8 +672,7 @@ function openDetail(find) {
     <div class="detail-actions">
       <button class="btn ghost big" type="button" id="renameBtn">${icon('pencil')}Rename</button>
       <button class="btn danger big" type="button" id="deleteBtn">${icon('trash')}Delete</button>
-    </div>
-    <p class="footnote">Stats are just for fun and never change. They are not a real grade or value.</p>`;
+    </div>`;
   $('revealNow')?.addEventListener('click', () => startReveal(find));
   $('renameBtn').addEventListener('click', () => renameSheet(find));
   $('deleteBtn').addEventListener('click', () => deleteSheet(find));
@@ -684,7 +683,6 @@ function renameSheet(find) {
   openSheet(`<h2 id="sheetTitle">Rename your find</h2>
     <form id="renameForm" autocomplete="off"><label class="field-label" for="renameInput">New name</label>
     <input class="text-input" id="renameInput" maxlength="40" value="${esc(find.name)}" autofocus enterkeyhint="done" autocapitalize="words" spellcheck="false">
-    <p class="hint">Renaming keeps its points and stats exactly the same.</p>
     <div class="sheet-actions"><button class="btn ghost big" type="button" data-close>Cancel</button><button class="btn primary big" type="submit">${icon('check')}Save</button></div></form>`,
   (sheet, close) => {
     const inp = sheet.querySelector('#renameInput');
@@ -719,16 +717,11 @@ function deleteSheet(find) {
 }
 
 // ---------- settings ----------
-async function settingsSheet() {
-  const est = await db.estimate();
-  const used = est?.usage != null ? `${(est.usage / 1048576).toFixed(1)} MB used on this phone` : 'Saved on this phone';
-  let persisted = false; try { persisted = await navigator.storage?.persisted?.(); } catch {}
+function settingsSheet() {
   openSheet(`<h2 id="sheetTitle">Settings</h2>
     <div class="set-row"><span>${icon('sound')}Sound</span><button type="button" class="switch" id="swSound" role="switch" aria-checked="${!settings.muted}" aria-label="Sound"><i></i></button></div>
     <div class="set-row"><span>${icon('still')}Reduced motion</span><button type="button" class="switch" id="swMotion" role="switch" aria-checked="${reduced()}" aria-label="Reduced motion"><i></i></button></div>
-    <div class="set-info"><b>Your collection</b><p>${used}${persisted ? ', protected from clean-ups' : ''}. Photos are shrunk and kept only on this device. Nothing is uploaded, and photo location data is stripped.</p>
-    <b>Just for fun</b><p>IsaDex never looks at or judges photos. Isaac picks the category; rarity, points and condition are random app stats picked once and saved.</p>
-    <p class="ver">IsaDex v1 · Christmas test build · Wardstar Games</p></div>
+    <p class="ver">IsaDex v2 · Wardstar Games</p>
     <div class="sheet-actions"><button class="btn primary big wide" type="button" data-close>Done</button></div>`,
   sheet => {
     sheet.querySelector('#swSound').addEventListener('click', e => { settings.muted = !settings.muted; saveSettings(); applySettings(); e.currentTarget.setAttribute('aria-checked', String(!settings.muted)); unlock(); sfx.tap(); });
