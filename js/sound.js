@@ -3,6 +3,27 @@ let ctx = null, master = null, muted = false;
 
 export function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.9; }
 export function isMuted() { return muted; }
+export function running() { return !!ctx && ctx.state === 'running'; }
+
+// A swept band of noise: the "swoosh" into the app.
+function sweep({ dur = 0.8, vol = 0.4, from = 250, to = 4200, peak = 0.55, at = 0 }) {
+  if (!ready()) return;
+  const t = ctx.currentTime + at;
+  const len = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.exponentialRampToValueAtTime(to, t + dur * peak);
+  f.frequency.exponentialRampToValueAtTime(to * 0.45, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + dur * peak);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(master); src.start(t); src.stop(t + dur + 0.05);
+}
 
 export function unlock() {
   try {
@@ -46,6 +67,21 @@ function noise({ dur = 0.1, vol = 0.3, at = 0, freq = 2000, q = 0.8, type = 'ban
 }
 
 export const sfx = {
+  // Launch: deep "dumm" as the logo lands (with harmonics so phone speakers carry it).
+  launchHit() {
+    tone({ freq: 62, dur: 1.7, vol: 0.55, slide: -14, attack: 0.008 });
+    tone({ freq: 124, dur: 1.0, vol: 0.24, type: 'triangle', slide: -28, attack: 0.008 });
+    tone({ freq: 186, dur: 0.55, vol: 0.09, attack: 0.008 });
+    noise({ dur: 0.2, vol: 0.4, freq: 170, q: 0.7, type: 'lowpass' });
+    tone({ freq: 1568, dur: 1.3, vol: 0.022, at: 0.03, attack: 0.05 });
+    tone({ freq: 2349, dur: 1.1, vol: 0.016, at: 0.06, attack: 0.05 });
+  },
+  // Launch: "swwooosh" as the logo flies towards the viewer.
+  launchWhoosh() {
+    sweep({ dur: 0.85, vol: 0.42, from: 220, to: 4200, peak: 0.6 });
+    sweep({ dur: 0.7, vol: 0.18, from: 600, to: 7000, peak: 0.65, at: 0.05 });
+    tone({ freq: 160, dur: 0.6, vol: 0.06, slide: 520, attack: 0.25 });
+  },
   tap() { tone({ freq: 660, dur: 0.06, vol: 0.08, type: 'triangle' }); },
   shutter() {
     noise({ dur: 0.045, vol: 0.5, freq: 3500, q: 0.7 });

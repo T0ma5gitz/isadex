@@ -1,5 +1,6 @@
 // IsaDex — main app. Everything runs and saves on-device; no network calls.
 import * as db from './db.js';
+import * as sound from './sound.js';
 import { sfx, unlock, setMuted, isMuted } from './sound.js';
 import * as image from './image.js';
 import { RARITIES, CONDITIONS, CATEGORIES, rollStats, payoffTier, MILESTONES, summarise } from './stats.js';
@@ -740,6 +741,7 @@ async function boot() {
   document.querySelector('.wm-slot').innerHTML = $('splash').querySelector('svg').outerHTML;
   hydrateIcons();
   applySettings();
+  launchSounds();
   try {
     state.finds = await db.allFinds();
     state.earned = (await db.getMeta('earned')) || {};
@@ -753,7 +755,22 @@ async function boot() {
 // Cold-launch splash: hold ~1s, then zoom towards the viewer and fade (CSS). Only on page load.
 const splash = $('splash');
 splash.addEventListener('animationend', e => { if (e.target === splash) splash.remove(); });
-setTimeout(() => splash.isConnected && splash.remove(), 3500);
+setTimeout(() => splash.isConnected && splash.remove(), 4200);
+
+// Launch sounds, timed to the splash's CSS timeline. Browsers (and iPhones always) may
+// block sound before the first tap: then the splash simply plays silently.
+function launchSounds() {
+  if (!splash.isConnected || settings.muted) return;
+  unlock();
+  setTimeout(() => {
+    if (!sound.running()) return;
+    const rm = reduced();
+    const now = document.timeline?.currentTime ?? performance.now();
+    const at = (ms, fn, lateOk = 250) => { const d = ms - now; if (d > -lateOk) setTimeout(fn, Math.max(0, d)); };
+    at(rm ? 150 : 1040, sfx.launchHit);
+    at(rm ? 1150 : 2040, sfx.launchWhoosh, 150);
+  }, 80);
+}
 
 boot();
 
