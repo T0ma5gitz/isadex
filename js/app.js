@@ -1,6 +1,5 @@
 // IsaDex — main app. Everything runs and saves on-device; no network calls.
 import * as db from './db.js';
-import * as sound from './sound.js';
 import { sfx, unlock, setMuted, isMuted } from './sound.js';
 import * as image from './image.js';
 import { RARITIES, CONDITIONS, CATEGORIES, rollStats, payoffTier, MILESTONES, summarise } from './stats.js';
@@ -741,7 +740,6 @@ async function boot() {
   document.querySelector('.wm-slot').innerHTML = $('splash').querySelector('svg').outerHTML;
   hydrateIcons();
   applySettings();
-  launchSounds();
   try {
     state.finds = await db.allFinds();
     state.earned = (await db.getMeta('earned')) || {};
@@ -752,25 +750,33 @@ async function boot() {
   checkMilestones(false).then(renderHome);
 }
 
-// Cold-launch splash: hold ~1s, then zoom towards the viewer and fade (CSS). Only on page load.
+// Cold launch: a lone "Tap to start" button. The tap unlocks sound (iPhones only allow audio
+// after a tap), then the logo sequence plays (CSS) with its bass hit and swoosh in step.
 const splash = $('splash');
 splash.addEventListener('animationend', e => { if (e.target === splash) splash.remove(); });
-setTimeout(() => splash.isConnected && splash.remove(), 4200);
-
-// Launch sounds, timed to the splash's CSS timeline. Browsers (and iPhones always) may
-// block sound before the first tap: then the splash simply plays silently.
-function launchSounds() {
-  if (!splash.isConnected || settings.muted) return;
-  unlock();
+let started = false;
+function startLaunch(e) {
+  if (started) return;
+  started = true;
+  e?.preventDefault?.();
+  unlock();                       // inside the tap: lets the launch sounds play
+  sfx.tap();
+  const btn = $('tapStart');
+  btn.classList.add('leaving');
+  const rm = reduced();
   setTimeout(() => {
-    if (!sound.running()) return;
-    const rm = reduced();
-    const now = document.timeline?.currentTime ?? performance.now();
-    const at = (ms, fn, lateOk = 250) => { const d = ms - now; if (d > -lateOk) setTimeout(fn, Math.max(0, d)); };
-    at(rm ? 150 : 1040, sfx.launchHit);
-    at(rm ? 1150 : 2040, sfx.launchWhoosh, 150);
-  }, 80);
+    btn.remove();
+    splash.classList.remove('wait'); // un-pauses the logo animations from their start
+    splash.setAttribute('aria-hidden', 'true');
+    if (!settings.muted) {
+      setTimeout(sfx.launchHit, rm ? 150 : 1040);
+      setTimeout(sfx.launchWhoosh, rm ? 1150 : 2040);
+    }
+    setTimeout(() => splash.isConnected && splash.remove(), 4200);
+  }, rm ? 120 : 260);
 }
+splash.addEventListener('click', startLaunch);
+$('tapStart').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') startLaunch(e); });
 
 boot();
 

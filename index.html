@@ -30,9 +30,10 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div id="splash" aria-hidden="true">
-  <div class="splash-ring"></div>
-  <svg class="wordmark" viewBox="0 0 226 64">
+<div id="splash" class="wait">
+  <button type="button" class="tap-start" id="tapStart"><span class="tap-start-ring" aria-hidden="true"></span>Tap to start</button>
+  <div class="splash-ring" aria-hidden="true"></div>
+  <svg class="wordmark" viewBox="0 0 226 64" aria-hidden="true">
     <g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
       <g stroke="#F4F7F2" class="wm-white">
         <path pathLength="1" d="M7 9 V55"/>
@@ -44,7 +45,7 @@
       <g stroke="#55D879" class="wm-green"><circle pathLength="1" cx="70" cy="42" r="13"/><path pathLength="1" d="M83 29 V55"/></g>
     </g>
   </svg>
-  <p class="splash-by">Wardstar Games</p>
+  <p class="splash-by" aria-hidden="true">Wardstar Games</p>
 </div>
 
 <div id="app">
