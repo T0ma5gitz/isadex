@@ -753,7 +753,12 @@ async function boot() {
 // Cold launch: a lone "Tap to start" button. The tap unlocks sound (iPhones only allow audio
 // after a tap), then the logo sequence plays (CSS) with its bass hit and swoosh in step.
 const splash = $('splash');
-splash.addEventListener('animationend', e => { if (e.target === splash) splash.remove(); });
+function endSplash() {
+  if (splash.isConnected) splash.remove();
+  document.documentElement.classList.remove('splashing');
+}
+splash.addEventListener('animationend', e => { if (e.target === splash) endSplash(); });
+splash.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 let started = false;
 function startLaunch(e) {
   if (started) return;
@@ -773,7 +778,7 @@ function startLaunch(e) {
       setTimeout(sfx.launchHit, rm ? 150 : 1040);
       setTimeout(sfx.launchWhoosh, rm ? 1150 : 2040);
     }
-    setTimeout(() => splash.isConnected && splash.remove(), 4200);
+    setTimeout(endSplash, 4200);
   }, rm ? 120 : 260);
 }
 splash.addEventListener('click', startLaunch);

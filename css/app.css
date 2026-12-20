@@ -48,18 +48,23 @@ html.rm .splash-ring { display: none; }
 /* Tap to start: the only thing on screen at launch. Its tap unlocks sound (iPhone needs a tap),
    then the logo sequence above plays from the beginning. */
 #splash.wait { pointer-events: auto; cursor: pointer; }
+/* While the launch screen is up the page is locked: nothing behind it can scroll, bounce or shift. */
+html.splashing, html.splashing body { overflow: hidden; overscroll-behavior: none; height: 100%; }
+html.splashing body { position: fixed; inset: 0; width: 100%; }
+#splash { touch-action: none; overscroll-behavior: none; }
+#splash.wait ~ #app { display: none; }
 #splash.wait > :not(.tap-start) { visibility: hidden; }
 #splash.wait, #splash.wait * { animation-play-state: paused !important; }
 #splash.wait .tap-start, #splash.wait .tap-start * { animation-play-state: running !important; }
 .tap-start { grid-area: 1 / 1; place-self: center; position: relative; z-index: 2; min-width: 240px; min-height: 76px; padding: 0 34px; border: 0; border-radius: 999px;
   background: var(--accent); color: var(--accent-ink); font: 900 24px var(--font); cursor: pointer;
-  box-shadow: 0 7px 0 #2f9a4e, 0 16px 40px rgba(85,216,121,.3); transition: transform .12s, box-shadow .12s, opacity .25s; animation: tapIn .5s cubic-bezier(.3,1.5,.5,1) .15s both; }
+  box-shadow: 0 7px 0 #2f9a4e, 0 16px 40px rgba(85,216,121,.3); transition: transform .12s, box-shadow .12s, opacity .25s; animation: tapIn .4s ease-out .1s both; }
 .tap-start:active { transform: translateY(5px); box-shadow: 0 2px 0 #2f9a4e, 0 8px 20px rgba(85,216,121,.25); }
 .tap-start-ring { position: absolute; inset: -4px; border-radius: inherit; border: 3px solid var(--accent); pointer-events: none; animation: tapPulse 2s ease-out .8s infinite; }
 .tap-start:focus-visible { outline-offset: 8px; }
 .tap-start.leaving { opacity: 0; transform: scale(.85); pointer-events: none; }
 .tap-start.leaving .tap-start-ring { display: none; }
-@keyframes tapIn { from { opacity: 0; transform: scale(.8); } }
+@keyframes tapIn { from { opacity: 0; } }
 @keyframes tapPulse { 0% { opacity: .7; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.25, 1.6); } }
 html.rm .tap-start, html.rm .tap-start-ring { animation: none !important; }
 html.rm .tap-start:focus-visible { outline-offset: 8px; }
