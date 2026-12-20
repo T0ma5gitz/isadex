@@ -56,7 +56,8 @@ html.splashing body { position: fixed; inset: 0; width: 100%; }
 #splash.wait > :not(.tap-start) { visibility: hidden; }
 #splash.wait, #splash.wait * { animation-play-state: paused !important; }
 #splash.wait .tap-start, #splash.wait .tap-start * { animation-play-state: running !important; }
-.tap-start { grid-area: 1 / 1; place-self: center; position: relative; z-index: 2; min-width: 240px; min-height: 76px; padding: 0 34px; border: 0; border-radius: 999px;
+/* Centred in the bottom half of the screen (75% down), where a thumb reaches easily. */
+.tap-start { position: absolute; left: 0; right: 0; top: 75%; margin: 0 auto; width: fit-content; translate: 0 -50%; z-index: 2; min-width: 240px; min-height: 76px; padding: 0 34px; border: 0; border-radius: 999px;
   background: var(--accent); color: var(--accent-ink); font: 900 24px var(--font); cursor: pointer;
   box-shadow: 0 7px 0 #2f9a4e, 0 16px 40px rgba(85,216,121,.3); transition: transform .12s, box-shadow .12s, opacity .25s; animation: tapIn .4s ease-out .1s both; }
 .tap-start:active { transform: translateY(5px); box-shadow: 0 2px 0 #2f9a4e, 0 8px 20px rgba(85,216,121,.25); }
