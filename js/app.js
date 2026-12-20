@@ -769,6 +769,7 @@ function startLaunch(e) {
     splash.classList.remove('wait'); // un-pauses the logo animations from their start
     splash.setAttribute('aria-hidden', 'true');
     if (!settings.muted) {
+      if (!rm) sfx.launchDraw();
       setTimeout(sfx.launchHit, rm ? 150 : 1040);
       setTimeout(sfx.launchWhoosh, rm ? 1150 : 2040);
     }

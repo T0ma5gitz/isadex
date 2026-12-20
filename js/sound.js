@@ -67,6 +67,20 @@ function noise({ dur = 0.1, vol = 0.3, at = 0, freq = 2000, q = 0.8, type = 'ban
 }
 
 export const sfx = {
+  // Launch: each letter "laser-etches" in with a zip that climbs a scale, matching the CSS
+  // draw delays (I s D e x, then the green a), over a soft riser that leads into the bass hit.
+  launchDraw() {
+    const letters = [[0.15, 523], [0.25, 587], [0.35, 659], [0.45, 784], [0.5, 880]];
+    for (const [at, f] of letters) {
+      sweep({ dur: 0.22, vol: 0.07, from: 1400, to: 6000, peak: 0.7, at });
+      tone({ freq: f, dur: 0.2, vol: 0.06, type: 'triangle', slide: f * 0.5, at, attack: 0.01 });
+    }
+    sweep({ dur: 0.3, vol: 0.09, from: 1800, to: 8000, peak: 0.7, at: 0.55 });
+    tone({ freq: 1047, dur: 0.45, vol: 0.06, type: 'triangle', slide: 520, at: 0.55, attack: 0.01 });
+    tone({ freq: 2093, dur: 0.4, vol: 0.025, at: 0.62, attack: 0.02 });
+    sweep({ dur: 0.95, vol: 0.06, from: 150, to: 1800, peak: 0.95, at: 0.12 });
+    tone({ freq: 110, dur: 0.92, vol: 0.05, type: 'sawtooth', slide: 110, at: 0.12, attack: 0.5 });
+  },
   // Launch: deep "dumm" as the logo lands (with harmonics so phone speakers carry it).
   launchHit() {
     tone({ freq: 62, dur: 1.7, vol: 0.55, slide: -14, attack: 0.008 });
