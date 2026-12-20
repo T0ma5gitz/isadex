@@ -83,6 +83,16 @@ html.rm .tap-start:focus-visible { outline-offset: 8px; }
 .brand svg { height: 34px; width: auto; display: block; }
 .topbar-title { font-size: 20px; font-weight: 800; text-align: center; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-actions { display: flex; gap: 8px; }
+.profile-slot { flex: 1; display: flex; justify-content: center; }
+.profile-btn { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.profile-btn:active .profile { transform: scale(.94); }
+/* Easter egg: the profile picture zooms up full size; tap outside it to close. */
+.profile-zoom { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgba(8,10,9,.82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; transition: opacity .3s ease; cursor: pointer; }
+.profile-zoom.on { opacity: 1; }
+.profile-zoom img { width: min(88vw, 78dvh, 620px); height: auto; border-radius: 50%; box-shadow: 0 0 0 5px var(--accent), 0 24px 70px rgba(0,0,0,.6), 0 0 60px rgba(85,216,121,.35); cursor: default;
+  transition: transform .45s cubic-bezier(.2,1.25,.4,1); }
+html.rm .profile-zoom img { transition: none; }
+.profile { transition: transform .12s; width: 60px; height: 60px; border-radius: 50%; display: block; box-shadow: 0 0 0 3px var(--accent), 0 6px 16px rgba(0,0,0,.4); }
 .icon-btn { width: 48px; height: 48px; border-radius: 16px; border: 0; background: var(--panel); display: grid; place-items: center; cursor: pointer; flex: none; }
 .icon-btn .ic { width: 24px; height: 24px; }
 .icon-btn.off { color: var(--mute); }

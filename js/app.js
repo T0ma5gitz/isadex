@@ -735,6 +735,34 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('pointerdown', unlock, { once: true, capture: true });
 
+// ---------- profile picture easter egg ----------
+{
+  const zoom = $('profileZoom'), big = $('profileBig'), btn = $('profileBtn');
+  let open = false;
+  const fromSmall = () => {
+    const s = btn.getBoundingClientRect(), b = big.getBoundingClientRect();
+    const k = s.width / b.width;
+    return `translate(${s.left + s.width / 2 - (b.left + b.width / 2)}px, ${s.top + s.height / 2 - (b.top + b.height / 2)}px) scale(${k})`;
+  };
+  btn.addEventListener('click', () => {
+    if (open) return; open = true;
+    unlock(); sfx.pick();
+    if (!big.src) big.src = 'icons/profile-large.webp';
+    zoom.hidden = false;
+    if (!reduced()) { big.style.transition = 'none'; big.style.transform = fromSmall(); void big.offsetWidth; big.style.transition = ''; }
+    requestAnimationFrame(() => { zoom.classList.add('on'); big.style.transform = 'none'; });
+  });
+  const close = () => {
+    if (!open) return; open = false;
+    sfx.tap();
+    if (!reduced()) big.style.transform = fromSmall();
+    zoom.classList.remove('on');
+    setTimeout(() => { zoom.hidden = true; big.style.transform = ''; }, reduced() ? 300 : 420);
+  };
+  zoom.addEventListener('click', e => { if (e.target !== big) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
+
 // ---------- boot ----------
 async function boot() {
   document.querySelector('.wm-slot').innerHTML = $('splash').querySelector('svg').outerHTML;

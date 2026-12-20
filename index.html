@@ -52,6 +52,7 @@
   <section class="screen" id="home" data-screen="home">
     <header class="topbar">
       <h1 class="brand" aria-label="IsaDex"><span class="wm-slot"></span></h1>
+      <div class="profile-slot"><button type="button" class="profile-btn" id="profileBtn" aria-label="Show Isaac's picture"><img class="profile" src="icons/profile.png" alt="Isaac" width="60" height="60"></button></div>
       <div class="topbar-actions">
         <button class="icon-btn js-mute" type="button" aria-label="Sound"></button>
         <button class="icon-btn" type="button" id="openSettings" aria-label="Settings" data-icon="settings"></button>
@@ -213,6 +214,7 @@
 <div class="sheet-layer" id="sheetLayer" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
 </div>
+<div class="profile-zoom" id="profileZoom" hidden><img id="profileBig" alt="Isaac" width="1254" height="1254"></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script type="module" src="js/app.js"></script>
