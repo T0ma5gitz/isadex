@@ -126,6 +126,6 @@ export async function makeShareCard(find, { photoUrl, profileUrl, number }) {
   return blob;
 }
 
-export function shareText(find) {
-  return `Look what I added to my IsaDex! ${find.name}: ${RARITIES[find.rarity].label}, ${find.points.toLocaleString('en-GB')} Discovery Points, ${CONDITIONS[find.condition]} condition.`;
+export function shareText() {
+  return 'Look what I added to my IsaDex!';
 }

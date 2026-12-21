@@ -748,7 +748,7 @@ function shareSheet(find) {
       return;
     }
     send.addEventListener('click', async () => {
-      const text = shareText(find);
+      const text = shareText();
       try {
         if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, title: 'IsaDex' });
         else if (navigator.share) await navigator.share({ text, title: 'IsaDex' });

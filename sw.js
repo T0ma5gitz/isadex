@@ -1,5 +1,5 @@
 // IsaDex offline shell. Caches only the app's own files; never sees photos.
-const CACHE = 'isadex-v2-11';
+const CACHE = 'isadex-v2-12';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/db.js', './js/sound.js', './js/image.js', './js/stats.js', './js/icons.js', './js/stage.js', './js/share.js',
