@@ -381,6 +381,12 @@ html:not(.rm) #reveal.tier-epic .reveal-stage::before { animation: rays 14s line
 .stat h3 .cond { font-size: 18px; }
 .pts-big { font-size: 36px; line-height: 1; font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; }
 .unrevealed p { margin: 0 0 12px; font-weight: 700; }
+.btn.share { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 0 #2f9a4e; margin-bottom: 14px; }
+.btn.share:active { transform: translateY(4px); box-shadow: 0 2px 0 #2f9a4e; }
+.done-actions .btn.share { grid-column: 1 / -1; margin-bottom: 2px; }
+.share-preview { display: grid; place-items: center; min-height: 200px; margin-bottom: 8px; }
+.share-preview img { display: block; max-width: 100%; max-height: 54dvh; border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+.share-preview p { color: var(--mute); font-weight: 700; }
 .detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* ---------- sheet / toast ---------- */

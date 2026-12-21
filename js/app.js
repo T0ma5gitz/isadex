@@ -5,6 +5,7 @@ import * as image from './image.js';
 import { RARITIES, CONDITIONS, CATEGORIES, rollStats, payoffTier, MILESTONES, summarise } from './stats.js';
 import { icon, hydrateIcons } from './icons.js';
 import { stageHTML, STAGE_MS } from './stage.js';
+import { makeShareCard, shareText } from './share.js';
 
 {
 const $ = id => document.getElementById(id);
@@ -620,6 +621,7 @@ $('skip').addEventListener('click', () => {
   [...run.waiters].forEach(w => w());
   finishReveal(run.find, run);
 });
+$('shareNew').addEventListener('click', () => shareSheet(state.current));
 $('viewFind').addEventListener('click', () => { sfx.tap(); openDetail(state.current); });
 $('scanAnother').addEventListener('click', () => { sfx.tap(); openCapture(); });
 
@@ -669,12 +671,14 @@ function openDetail(find) {
       <div class="stat wide"><h3>Condition: <b class="cond c${find.condition}">${CONDITIONS[find.condition]}</b></h3>${meterStatic(find.condition)}</div>
     </div>` : `
     <div class="stat-cards"><div class="stat wide unrevealed"><p>This find has not been revealed yet.</p><button class="btn primary big wide" type="button" id="revealNow">${icon('scan')}Reveal its stats</button></div></div>`}
+    ${find.revealed ? `<button class="btn share big wide" type="button" id="shareBtn">${icon('share')}Share my find</button>` : ''}
     <div class="detail-actions">
       <button class="btn ghost big" type="button" id="renameBtn">${icon('pencil')}Rename</button>
       <button class="btn danger big" type="button" id="deleteBtn">${icon('trash')}Delete</button>
     </div>`;
   $('revealNow')?.addEventListener('click', () => startReveal(find));
   $('renameBtn').addEventListener('click', () => renameSheet(find));
+  $('shareBtn')?.addEventListener('click', () => shareSheet(find));
   $('deleteBtn').addEventListener('click', () => deleteSheet(find));
   show('detail');
 }
@@ -714,6 +718,50 @@ function deleteSheet(find) {
       renderHome(); show('home');
     } catch (err) { close(); storageError(err, () => deleteSheet(find)); }
   }));
+}
+
+// ---------- share ----------
+// Builds the share card on the phone, previews it, then hands it to the share sheet (Messages etc).
+let shareUrl = null;
+function shareSheet(find) {
+  unlock(); sfx.tap();
+  if (shareUrl) { URL.revokeObjectURL(shareUrl); shareUrl = null; }
+  openSheet(`<h2 id="sheetTitle">Share your find</h2>
+    <div class="share-preview" id="sharePreview"><p>Making your card…</p></div>
+    <div class="sheet-actions"><button class="btn ghost big" type="button" data-close>Close</button>
+    <button class="btn primary big" type="button" id="sendShare" disabled>${icon('share')}Send</button></div>`,
+  async (sheet, close) => {
+    const send = sheet.querySelector('#sendShare');
+    let file;
+    try {
+      const number = state.finds.filter(f => f.createdAt <= find.createdAt).length;
+      const blob = await makeShareCard(find, { photoUrl: urlFor(find, 'photo'), profileUrl: 'icons/profile.png', number });
+      const safe = find.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'find';
+      file = new File([blob], `isadex-${safe}.png`, { type: 'image/png' });
+      shareUrl = URL.createObjectURL(blob);
+      sheet.querySelector('#sharePreview').innerHTML = `<img src="${shareUrl}" alt="Share card for ${esc(find.name)}">`;
+      const canFiles = !!navigator.canShare?.({ files: [file] });
+      if (!canFiles && !navigator.share) send.innerHTML = `${icon('image')}Save picture`;
+      send.disabled = false;
+    } catch {
+      sheet.querySelector('#sharePreview').innerHTML = '<p>Sorry, the card could not be made. Try again.</p>';
+      return;
+    }
+    send.addEventListener('click', async () => {
+      const text = shareText(find);
+      try {
+        if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, title: 'IsaDex' });
+        else if (navigator.share) await navigator.share({ text, title: 'IsaDex' });
+        else {
+          const a = document.createElement('a'); a.href = shareUrl; a.download = file.name;
+          document.body.appendChild(a); a.click(); a.remove();
+        }
+        sfx.chime(); close(); toast('Shared!');
+      } catch (err) {
+        if (err?.name !== 'AbortError') toast('Sharing did not work this time. Try again.');
+      }
+    });
+  });
 }
 
 // ---------- settings ----------
