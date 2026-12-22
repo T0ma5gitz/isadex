@@ -100,7 +100,7 @@ html.rm .profile-zoom img { transition: none; }
 .scroll-body { flex: 1; padding: 6px 16px calc(var(--safe-b) + 32px); max-width: 720px; width: 100%; margin: 0 auto; }
 
 /* ---------- buttons ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 20px; border-radius: 18px; border: 0; font-weight: 800; font-size: 17px; cursor: pointer; transition: transform .12s, background .2s; }
+.btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 20px; border-radius: 18px; border: 0; font-weight: 800; font-size: 17px; cursor: pointer; transition: transform .12s, background .2s; }
 .btn .ic { width: 22px; height: 22px; }
 .btn.big { min-height: 64px; font-size: 19px; border-radius: 22px; padding: 0 22px; }
 .btn.wide { width: 100%; }
@@ -325,7 +325,7 @@ html.rm .scanbeam.on::after { animation: none; top: 36%; opacity: .5; }
 .hub { fill: #131514; stroke: var(--accent); stroke-width: 4; }
 .hub-star { fill: var(--accent); }
 .wheel-pointer { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-top: 20px solid var(--ink); filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
-.res-value { margin: 0; font-size: 18px; }
+.res-value { margin: 0; font-size: 18px; white-space: nowrap; }
 .res-block.set .res-value .badge { animation: popIn .35s cubic-bezier(.3,1.6,.5,1); }
 @keyframes popIn { from { transform: scale(.5); opacity: 0; } }
 html.rm .res-block.set .res-value .badge, html.rm .stamp.go { animation: fade .3s ease both; }
@@ -347,7 +347,7 @@ html.rm .res-block.set .res-value .badge, html.rm .stamp.go { animation: fade .3
 .cond.c4 { color: #b8ffd0; text-shadow: 0 0 12px rgba(85,216,121,.6); }
 #condValue { margin-top: 6px; }
 .reveal-actions { position: sticky; bottom: 0; padding: 12px 16px calc(var(--safe-b) + 14px); background: linear-gradient(rgba(19,21,20,0), var(--bg) 30%); display: grid; max-width: 560px; width: 100%; margin: 0 auto; }
-.done-actions { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+.done-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #skip { justify-self: center; min-width: 160px; }
 
 /* stamp / payoff */
@@ -405,7 +405,26 @@ html:not(.rm) #reveal.tier-epic .reveal-stage::before { animation: rays 14s line
 .switch[aria-checked="true"] { background: var(--accent); }
 .switch[aria-checked="true"] i { transform: translateX(26px); background: var(--accent-ink); }
 .ver { color: var(--mute) !important; font-size: 13px !important; text-align: center; margin: 18px 0 6px !important; }
-.toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 104px); z-index: 70; transform: translate(-50%, 16px); opacity: 0; transition: all .25s; background: var(--ink); color: #121513; font-weight: 800; padding: 14px 20px; border-radius: 18px; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.toast { position: fixed; left: 50%; top: calc(var(--safe-t) + 8px); z-index: 70; transform: translate(-50%, -16px); width: max-content; pointer-events: none; opacity: 0; transition: all .25s; background: var(--ink); color: #121513; font-weight: 800; padding: 14px 20px; border-radius: 18px; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 html.rm *, html.rm *::before, html.rm *::after { scroll-behavior: auto !important; }
 html.rm .screen.enter { animation: fade .2s ease; }
+
+/* ---------- small phones (iPhone 12 mini / 13 mini / SE: 375pt wide and below) ---------- */
+@media (max-width: 400px) {
+  .btn { font-size: 16px; padding: 0 14px; gap: 8px; }
+  .btn.big { font-size: 18px; padding: 0 16px; }
+  .done-actions .btn, .sheet-actions .btn { padding: 0 10px; }
+  .btn .ic { width: 20px; height: 20px; }
+  .scan-hero { padding: 18px; gap: 14px; }
+  .scan-hero-icon { width: 62px; height: 62px; border-radius: 20px; }
+  .scan-hero-text strong { font-size: 27px; }
+  .scan-hero-text small { font-size: 14.5px; }
+  .meter-labels { font-size: 11px; gap: 4px; white-space: nowrap; letter-spacing: -.2px; }
+  .stage-host { width: min(100%, 41dvh); }
+}
+@media (max-width: 340px) {
+  .btn { font-size: 15px; padding: 0 10px; gap: 6px; }
+  .scan-hero-text strong { font-size: 24px; }
+  .scan-hero-text small { font-size: 13px; }
+}

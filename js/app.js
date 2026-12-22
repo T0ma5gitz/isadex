@@ -284,7 +284,8 @@ function setList(open) {
   $('catDropdown').classList.toggle('open', open);
   if (open) {
     const sel = list.querySelector(`[data-cat="${state.draft?.category}"]`) || list.firstElementChild;
-    sel.focus();
+    sel.focus({ preventScroll: true });
+    requestAnimationFrame(() => $('catDropdown').scrollIntoView({ block: 'nearest', behavior: document.documentElement.classList.contains('rm') ? 'auto' : 'smooth' }));
   }
 }
 catBtn.addEventListener('click', () => { if (animBusy) return; unlock(); sfx.tap(); setList(list.hidden); });
