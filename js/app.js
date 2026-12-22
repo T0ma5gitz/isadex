@@ -770,10 +770,12 @@ function settingsSheet() {
   openSheet(`<h2 id="sheetTitle">Settings</h2>
     <div class="set-row"><span>${icon('sound')}Sound</span><button type="button" class="switch" id="swSound" role="switch" aria-checked="${!settings.muted}" aria-label="Sound"><i></i></button></div>
     <div class="set-row"><span>${icon('still')}Reduced motion</span><button type="button" class="switch" id="swMotion" role="switch" aria-checked="${reduced()}" aria-label="Reduced motion"><i></i></button></div>
+    <button class="btn ghost wide replay" type="button" id="replayWelcome">${icon('sparkle')}Replay the welcome tour</button>
     <p class="ver">IsaDex v2 · Wardstar Games</p>
     <div class="sheet-actions"><button class="btn primary big wide" type="button" data-close>Done</button></div>`,
   sheet => {
     sheet.querySelector('#swSound').addEventListener('click', e => { settings.muted = !settings.muted; saveSettings(); applySettings(); e.currentTarget.setAttribute('aria-checked', String(!settings.muted)); unlock(); sfx.tap(); });
+    sheet.querySelector('#replayWelcome').addEventListener('click', () => { sheetClose?.(); unlock(); setTimeout(wlOpen, 240); });
     sheet.querySelector('#swMotion').addEventListener('click', e => { settings.motion = !reduced(); saveSettings(); applySettings(); e.currentTarget.setAttribute('aria-checked', String(reduced())); });
   });
 }
@@ -810,6 +812,104 @@ document.addEventListener('pointerdown', unlock, { once: true, capture: true });
   };
   zoom.addEventListener('click', e => { if (e.target !== big) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
+
+// ---------- first-launch welcome tour ----------
+// Shown once, straight after the very first launch sequence. Can be replayed from Settings.
+const WKEY = 'isadex.welcomed.v1';
+const welcomeSeen = () => { try { return localStorage.getItem(WKEY) === '1'; } catch { return false; } };
+const wl = { el: $('welcome'), vp: $('wlViewport'), track: $('wlTrack'), dots: $('wlDots'), next: $('wlNext'), skip: $('wlSkip'), i: 0, open: false };
+const wlSlides = [...wl.track.children];
+const WL_NEXT = ['Show me how', 'Next', 'Next', 'Next', 'Start collecting!'];
+let wlTimers = [];
+{ // the name types itself in, one letter at a time
+  const t = wl.el.querySelector('.ap-typed');
+  t.innerHTML = [...t.textContent].map((c, k) => `<span style="--k:${k}">${c}</span>`).join('');
+}
+wlSlides.forEach((_, i) => {
+  const d = document.createElement('button');
+  d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('aria-label', `Step ${i + 1} of ${wlSlides.length}`);
+  d.addEventListener('click', () => wlGo(i));
+  wl.dots.appendChild(d);
+});
+function wlSounds(i, delay = 0) {
+  wlTimers.forEach(clearTimeout); wlTimers = [];
+  if (settings.muted) return;
+  const at = (ms, fn) => wlTimers.push(setTimeout(fn, ms + delay));
+  if (i === 0) at(250, sfx.shine);
+  if (i === 1) at(1610, sfx.shutter);
+  if (i === 2) { at(820, sfx.pick); for (let k = 0; k < 11; k++) at(1360 + k * 100, sfx.tick); }
+  if (i === 3) { let t = 200, g = 40; for (let k = 0; k < 16; k++) { at(t, sfx.tick); t += g; g *= 1.13; } at(2720, sfx.lock); at(2780, sfx.shine); }
+  if (i === 4) { for (let k = 0; k < 6; k++) at(330 + k * 220, sfx.lock); at(1650, sfx.chime); }
+}
+function wlGo(i, mode) {
+  i = Math.max(0, Math.min(wlSlides.length - 1, i));
+  const moved = i !== wl.i;
+  wl.i = i;
+  wl.track.style.transform = `translateX(${-100 * i}%)`;
+  wlSlides.forEach((s, k) => { const on = k === i; if (on !== s.classList.contains('on') || mode === 'open') { s.classList.toggle('on', on); } s.setAttribute('aria-hidden', String(!on)); s.inert = !on; });
+  [...wl.dots.children].forEach((d, k) => d.setAttribute('aria-selected', String(k === i)));
+  wl.next.textContent = WL_NEXT[i];
+  wl.skip.classList.toggle('gone', i === wlSlides.length - 1);
+  wl.el.setAttribute('aria-labelledby', `wlTitle${i}`);
+  if (mode === 'open') wlSounds(i, 350);
+  else if (moved) { sfx.slide(); wlSounds(i); }
+}
+function wlOpen() {
+  if (wl.open) return;
+  wl.open = true;
+  wl.el.classList.remove('out');
+  wl.el.hidden = false;
+  $('app').inert = true;
+  document.documentElement.classList.add('welcoming');
+  wlSlides.forEach(s => s.classList.remove('on'));
+  wl.i = 0;
+  void wl.el.offsetWidth;            // restart the first slide's animations
+  wlGo(0, 'open');
+  wl.next.focus({ preventScroll: true });
+}
+function wlClose() {
+  if (!wl.open) return;
+  wl.open = false;
+  try { localStorage.setItem(WKEY, '1'); } catch {}
+  wlTimers.forEach(clearTimeout); wlTimers = [];
+  if (!settings.muted) sfx.launchWhoosh();
+  wl.el.classList.add('out');
+  $('app').inert = false;
+  document.documentElement.classList.remove('welcoming');
+  setTimeout(() => { if (!wl.open) { wl.el.hidden = true; wl.el.classList.remove('out'); wlSlides.forEach(s => s.classList.remove('on')); } }, reduced() ? 150 : 520);
+  $('startScan').focus({ preventScroll: true });
+}
+wl.next.addEventListener('click', () => { unlock(); if (wl.i === wlSlides.length - 1) wlClose(); else wlGo(wl.i + 1); });
+wl.skip.addEventListener('click', () => { unlock(); sfx.tap(); wlClose(); });
+wl.el.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') wlGo(wl.i + 1);
+  else if (e.key === 'ArrowLeft') wlGo(wl.i - 1);
+  else if (e.key === 'Escape') wlClose();
+});
+{ // swipe between steps
+  let sx = null, sy = 0, dx = 0, horiz = null;
+  wl.vp.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; dx = 0; horiz = null; });
+  wl.vp.addEventListener('pointermove', e => {
+    if (sx === null) return;
+    const mx = e.clientX - sx, my = e.clientY - sy;
+    if (horiz === null && Math.hypot(mx, my) > 8) { horiz = Math.abs(mx) > Math.abs(my); if (horiz) { wl.track.classList.add('drag'); wl.vp.setPointerCapture?.(e.pointerId); } }
+    if (!horiz) return;
+    dx = mx;
+    if ((wl.i === 0 && dx > 0) || (wl.i === wlSlides.length - 1 && dx < 0)) dx /= 3;  // rubber-band at the ends
+    wl.track.style.transform = `translateX(calc(${-100 * wl.i}% + ${dx}px))`;
+  });
+  const end = () => {
+    if (sx === null) return;
+    sx = null;
+    if (!horiz) return;
+    wl.track.classList.remove('drag');
+    const step = Math.abs(dx) > Math.min(60, wl.vp.clientWidth * 0.18) ? (dx < 0 ? 1 : -1) : 0;
+    wlGo(wl.i + step);
+    wl.track.style.transform = `translateX(${-100 * wl.i}%)`;
+  };
+  wl.vp.addEventListener('pointerup', end);
+  wl.vp.addEventListener('pointercancel', end);
 }
 
 // ---------- boot ----------
@@ -850,6 +950,7 @@ function startLaunch(e) {
     btn.remove();
     splash.classList.remove('wait'); // un-pauses the logo animations from their start
     splash.setAttribute('aria-hidden', 'true');
+    if (!welcomeSeen()) setTimeout(wlOpen, rm ? 1100 : 2000);   // first launch: the logo flies into the welcome tour
     if (!settings.muted) {
       if (!rm) sfx.launchDraw();
       setTimeout(sfx.launchHit, rm ? 150 : 1040);

@@ -216,6 +216,55 @@
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
 </div>
 <div class="profile-zoom" id="profileZoom" hidden><img id="profileBig" alt="Isaac" width="1254" height="1254"></div>
+<div class="welcome" id="welcome" hidden role="dialog" aria-modal="true" aria-labelledby="wlTitle0">
+  <div class="wl-glow" aria-hidden="true"></div>
+  <div class="wl-top"><button class="wl-skip" type="button" id="wlSkip">Skip</button></div>
+  <div class="wl-viewport" id="wlViewport">
+    <div class="wl-track" id="wlTrack">
+      <section class="wl-slide" aria-labelledby="wlTitle0">
+        <div class="wl-art art-hello" aria-hidden="true">
+          <div class="ah-orbit"><span class="ah-ring"></span><span class="ah-dash"></span>
+            <i class="ah-ic i1" data-icon="card"></i><i class="ah-ic i2" data-icon="model"></i><i class="ah-ic i3" data-icon="rock"></i></div>
+          <img class="ah-face" src="icons/profile-480.webp" alt="" width="480" height="480">
+          <i class="spk s1" data-icon="sparkle"></i><i class="spk s2" data-icon="sparkle"></i><i class="spk s3" data-icon="sparkle"></i>
+        </div>
+        <div class="wl-copy"><p class="wl-kicker">Welcome to IsaDex</p><h2 id="wlTitle0">Hey Isaac!</h2><p>This is your very own collection of awesome real-world finds. Let’s see how it works.</p></div>
+      </section>
+      <section class="wl-slide" aria-labelledby="wlTitle1">
+        <div class="wl-art art-snap" aria-hidden="true">
+          <div class="as-frame"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+            <div class="as-thing"><i data-icon="card"></i></div><span class="as-flash"></span></div>
+          <span class="as-shutter"><i></i></span>
+        </div>
+        <div class="wl-copy"><p class="wl-kicker">Step 1</p><h2 id="wlTitle1">Spot it. Snap it.</h2><p>Found something cool? Tap <b>Scan a find</b> and take a photo of it.</p></div>
+      </section>
+      <section class="wl-slide" aria-labelledby="wlTitle2">
+        <div class="wl-art art-pick" aria-hidden="true">
+          <div class="ap-row"><span class="ap-tile t1"><i data-icon="card"></i>Card</span><span class="ap-tile t2"><i data-icon="model"></i>Model</span><span class="ap-tile t3"><i data-icon="rock"></i>Rock</span></div>
+          <div class="ap-name"><span class="ap-typed">Sparkle Fox</span><span class="ap-caret"></span></div>
+        </div>
+        <div class="wl-copy"><p class="wl-kicker">Step 2</p><h2 id="wlTitle2">Pick it &amp; name it</h2><p>Is it a Pokémon Card, a Warhammer Model or a Rock? Choose one, then give it a name.</p></div>
+      </section>
+      <section class="wl-slide" aria-labelledby="wlTitle3">
+        <div class="wl-art art-scan" aria-hidden="true">
+          <div class="aw"><span class="aw-ptr"></span><div class="aw-wheel"></div><span class="aw-hub" data-icon="sparkle"></span></div>
+          <div class="aw-side"><span class="aw-pill">Ultra Rare!</span><span class="aw-pts">+<b>600</b></span></div>
+        </div>
+        <div class="wl-copy"><p class="wl-kicker">Step 3</p><h2 id="wlTitle3">Scan &amp; reveal</h2><p>Spin for rarity, rack up <b>Discovery Points</b> and see what condition it’s in.</p></div>
+      </section>
+      <section class="wl-slide" aria-labelledby="wlTitle4">
+        <div class="wl-art art-collect" aria-hidden="true">
+          <div class="ac-grid"><span class="ac-st"><i data-icon="star"></i></span><span class="ac-st"><i data-icon="gem"></i></span><span class="ac-st"><i data-icon="crown"></i></span><span class="ac-st"><i data-icon="bolt"></i></span><span class="ac-st"><i data-icon="trophy"></i></span><span class="ac-st"><i data-icon="rocket"></i></span></div>
+        </div>
+        <div class="wl-copy"><p class="wl-kicker">Step 4</p><h2 id="wlTitle4">Collect them all</h2><p>Fill your shelves, unlock stickers and race for the <b>100,000 Club</b>!</p></div>
+      </section>
+    </div>
+  </div>
+  <div class="wl-foot">
+    <div class="wl-dots" id="wlDots" role="tablist" aria-label="Welcome steps"></div>
+    <button class="btn primary big wide" type="button" id="wlNext">Show me how</button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script type="module" src="js/app.js"></script>

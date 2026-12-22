@@ -1,9 +1,9 @@
 // IsaDex offline shell. Caches only the app's own files; never sees photos.
-const CACHE = 'isadex-v2-13';
+const CACHE = 'isadex-v2-14';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/db.js', './js/sound.js', './js/image.js', './js/stats.js', './js/icons.js', './js/stage.js', './js/share.js',
-  './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/profile.png',
+  './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/profile.png', './icons/profile-480.webp',
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
