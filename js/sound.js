@@ -122,5 +122,15 @@ export const sfx = {
     notes.forEach((f, i) => tone({ freq: f / 2, dur: 0.18, vol: 0.06, type: 'triangle', at: i * 0.11 }));
     noise({ dur: 0.9, vol: 0.06, freq: 6000, q: 0.5, at: 0.66 });
   },
+  chirp() { tone({ freq: 2300, dur: 0.07, vol: 0.06, slide: 900 }); tone({ freq: 2500, dur: 0.07, vol: 0.06, slide: 1000, at: 0.1 }); tone({ freq: 2100, dur: 0.12, vol: 0.05, slide: -500, at: 0.26 }); },
+  creak() { tone({ freq: 150, dur: 0.45, vol: 0.05, type: 'sawtooth', slide: 90 }); noise({ dur: 0.4, vol: 0.05, freq: 500, q: 3 }); },
+  coins() { [2600, 3200, 2900, 3600, 3050].forEach((f, i) => tone({ freq: f, dur: 0.14, vol: 0.045, at: i * 0.065 })); },
+  page() { noise({ dur: 0.12, vol: 0.12, freq: 3200, q: 0.8 }); noise({ dur: 0.1, vol: 0.08, freq: 2400, q: 0.8, at: 0.09 }); },
+  sticker(i = 0) { tone({ freq: 520 + i * 70, dur: 0.1, vol: 0.12, type: 'triangle', slide: 380 }); tone({ freq: 1560 + i * 140, dur: 0.18, vol: 0.05, at: 0.07 }); },
+  rankUp() {
+    [392, 523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 0.14, vol: 0.1, type: 'square', at: i * 0.09 }));
+    [1047, 1319, 1568].forEach(f => tone({ freq: f, dur: 1, vol: 0.06, type: 'triangle', at: 0.48 }));
+    noise({ dur: 1, vol: 0.05, freq: 7000, q: 0.5, at: 0.48 });
+  },
   delete() { tone({ freq: 400, dur: 0.18, vol: 0.1, slide: -250, type: 'triangle' }); },
 };

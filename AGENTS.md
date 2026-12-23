@@ -12,3 +12,5 @@ Rules
 - Keep paths relative (`./`) so the app works under any sub-path (e.g. GitHub Pages project sites).
 - Plain ES modules, no bundler. Bump `CACHE` in `sw.js` whenever shipped files change.
 - Respect reduced motion (`html.rm`), keep the splash to cold launches only, keep large touch targets.
+- Discovery Points are lifetime points (meta `xp`): add a find's points once, when it is first revealed; never subtract.
+- Stickers count revealed finds only. Earned stickers (meta `earned`, keys like `card:2` or `owl`) are never removed.

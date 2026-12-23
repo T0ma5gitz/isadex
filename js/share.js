@@ -36,7 +36,7 @@ function star(g, cx, cy, r, color) {
   g.closePath(); g.fillStyle = color; g.fill();
 }
 
-export async function makeShareCard(find, { photoUrl, profileUrl, number }) {
+export async function makeShareCard(find, { photoUrl, profileUrl, number, rank }) {
   const [photo, profile] = await Promise.all([loadImg(photoUrl), loadImg(profileUrl).catch(() => null)]);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
@@ -82,6 +82,36 @@ export async function makeShareCard(find, { photoUrl, profileUrl, number }) {
     rr(g, x - 40, top - 30, w + 80, h + 40, 22); g.fillStyle = gloss(g, x, top, w, h); g.fill();
     g.lineWidth = 5; g.strokeStyle = 'rgba(220,255,232,.75)'; g.stroke();
     rr(g, x - 40, top - 30, w + 80, 46, [22, 22, 6, 6]); g.fillStyle = 'rgba(255,255,255,.3)'; g.fill();
+  } else if (find.category === 'book') {
+    const h = 600, w = Math.round(h * 0.66), x = (W - w) / 2, y = top + 4;
+    rr(g, x - 70, y + h - 6, w + 140, 54, 16); g.fillStyle = 'rgba(255,255,255,.16)'; g.fill(); g.restore();
+    g.save(); rr(g, x, y, w, h, [10, 22, 22, 10]); g.clip(); cover(g, photo, x, y, w, h);
+    const sp = g.createLinearGradient(x, 0, x + 44, 0); sp.addColorStop(0, 'rgba(0,0,0,.55)'); sp.addColorStop(.6, 'rgba(255,255,255,.2)'); sp.addColorStop(1, 'rgba(0,0,0,.15)');
+    g.fillStyle = sp; g.fillRect(x, y, 44, h); g.restore();
+    rr(g, x - 14, y - 14, w + 28, h + 28, [14, 28, 28, 14]); g.fillStyle = gloss(g, x, y, w, h); g.fill(); g.lineWidth = 5; g.strokeStyle = 'rgba(235,255,242,.7)'; g.stroke();
+    rr(g, x - 70, y + h - 6, w + 140, 54, 16); g.lineWidth = 4; g.strokeStyle = 'rgba(235,255,242,.6)'; g.stroke();
+    const rx = x + w - 90; g.beginPath(); g.moveTo(rx, y - 14); g.lineTo(rx + 34, y - 14); g.lineTo(rx + 34, y + 150); g.lineTo(rx + 17, y + 128); g.lineTo(rx, y + 150); g.closePath(); g.fillStyle = '#55D879'; g.fill();
+  } else if (find.category === 'wildlife') {
+    const w = 520, x = (W - w) / 2, y = top + 40, h = 540, ar = w / 2;
+    const arch = (px, py, pw, ph, rad) => { g.beginPath(); g.moveTo(px, py + ph); g.lineTo(px, py + rad); g.arc(px + pw / 2, py + rad, pw / 2, Math.PI, 0); g.lineTo(px + pw, py + ph); g.closePath(); };
+    g.beginPath(); g.ellipse(W / 2, y + h + 20, w / 2 + 110, 56, 0, 0, Math.PI * 2); g.fillStyle = '#23282a'; g.fill(); g.restore();
+    g.beginPath(); g.ellipse(W / 2, y + h + 6, w / 2 + 96, 18, 0, Math.PI, 0); g.lineWidth = 6; g.strokeStyle = '#55D879'; g.stroke();
+    g.save(); arch(x, y, w, h, ar); g.clip(); cover(g, photo, x, y, w, h);
+    g.fillStyle = '#4fcf74'; g.beginPath(); g.moveTo(x, y + h);
+    for (let i = 0; i <= 24; i++) g.lineTo(x + (w / 24) * i, y + h - (i % 2 ? 26 + (i * 37 % 40) : 0)); g.lineTo(x + w, y + h); g.fill(); g.restore();
+    arch(x - 60, y - 70, w + 120, h + 80, ar + 60); g.fillStyle = gloss(g, x, y, w, h); g.fill(); g.lineWidth = 5; g.strokeStyle = 'rgba(220,255,232,.75)'; g.stroke();
+    g.beginPath(); g.ellipse(W / 2, y - 80, 30, 18, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(235,255,242,.85)'; g.fill();
+  } else if (find.category === 'treasure') {
+    const w = 640, x = (W - w) / 2, y = top + 30, h = 560, lidH = 210;
+    const shape = () => { g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + lidH); g.ellipse(W / 2, y + lidH, w / 2, lidH, 0, Math.PI, 0); g.lineTo(x + w, y + h); g.closePath(); };
+    shape(); g.fillStyle = 'rgba(255,203,77,.1)'; g.fill(); g.restore();
+    g.save(); g.beginPath(); g.moveTo(x + 40, y + h - 26); g.lineTo(x + 40, y + lidH + 10); g.ellipse(W / 2, y + lidH + 10, w / 2 - 40, lidH - 30, 0, Math.PI, 0); g.lineTo(x + w - 40, y + h - 26); g.closePath(); g.clip(); cover(g, photo, x + 40, y + 40, w - 80, h - 66); g.restore();
+    shape(); g.fillStyle = gloss(g, x, y, w, h); g.fill(); g.lineWidth = 9; g.strokeStyle = '#FFCB4D'; g.stroke();
+    g.fillStyle = 'rgba(255,203,77,.85)'; [x + w * .18, x + w * .78].forEach(bx => g.fillRect(bx, y + 22, w * .05, h - 22));
+    g.fillRect(x, y + lidH - 4, w, 12);
+    rr(g, W / 2 - 38, y + lidH - 30, 76, 86, [10, 10, 22, 22]); g.fillStyle = '#F2BE45'; g.fill();
+    g.fillStyle = '#5a3d06'; g.beginPath(); g.arc(W / 2, y + lidH + 4, 10, 0, Math.PI * 2); g.fill(); g.fillRect(W / 2 - 5, y + lidH + 4, 10, 24);
+    star(g, x - 20, y + 120, 30, '#FFE27A'); star(g, x + w + 10, y + 260, 22, '#FFE27A');
   } else {
     const cx = W / 2, cy = top + area / 2, R = area / 2;
     g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fillStyle = 'rgba(200,240,215,.12)'; g.fill(); g.restore();
@@ -120,7 +150,7 @@ export async function makeShareCard(find, { photoUrl, profileUrl, number }) {
 
   // footer
   g.font = `700 30px ${FONT}`; g.fillStyle = '#6f7972';
-  g.fillText(`Find #${number} in Isaac's IsaDex`, W / 2, 1322);
+  g.fillText(`Find #${number} in Isaac's IsaDex${rank ? '  ·  ' + rank : ''}`, W / 2, 1322);
 
   const blob = await new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('Could not make the card.'))), 'image/png'));
   return blob;

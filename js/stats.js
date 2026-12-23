@@ -13,7 +13,11 @@ export const CATEGORIES = {
   card: { label: 'Pokémon Card', shelf: 'Cards', container: 'card protector', icon: 'card' },
   model: { label: 'Warhammer Model', shelf: 'Models', container: 'display box', icon: 'model' },
   rock: { label: 'Rock', shelf: 'Rocks', container: 'Petri dish', icon: 'rock' },
+  book: { label: 'Book', shelf: 'Books', container: 'book stand', icon: 'book' },
+  wildlife: { label: 'Wildlife', shelf: 'Wildlife', container: 'nature dome', icon: 'paw' },
+  treasure: { label: 'Treasure', shelf: 'Treasure', container: 'treasure chest', icon: 'chest' },
 };
+export const CAT_ORDER = Object.keys(CATEGORIES);
 
 function rnd() {
   const a = new Uint32Array(1);
@@ -42,23 +46,10 @@ export function payoffTier(find) {
   return 'modest';
 }
 
-export const MILESTONES = [
-  { id: 'first', title: 'First Find', desc: 'Save your first find', icon: 'star', test: s => s.count >= 1 },
-  { id: 'set', title: 'Full Set', desc: 'One card, one model and one rock', icon: 'trio', test: s => s.cats.card && s.cats.model && s.cats.rock },
-  { id: 'five', title: 'High Five', desc: 'Collect 5 finds', icon: 'hand', test: s => s.count >= 5 },
-  { id: 'ten', title: 'Top Ten', desc: 'Collect 10 finds', icon: 'trophy', test: s => s.count >= 10 },
-  { id: 'rare', title: 'Rare Spotter', desc: 'Find something Rare', icon: 'gem', test: s => s.rar.rare + s.rar.ultra >= 1 },
-  { id: 'ultra', title: 'Ultra Hunter', desc: 'Find something Ultra Rare', icon: 'crown', test: s => s.rar.ultra >= 1 },
-  { id: 'pristine', title: 'Sharp Eye', desc: 'A Pristine find', icon: 'sparkle', test: s => s.pristine >= 1 },
-  { id: 'k1', title: '1,000 Club', desc: 'Reach 1,000 Discovery Points', icon: 'bolt', test: s => s.points >= 1000 },
-  { id: 'k10', title: '10,000 Club', desc: 'Reach 10,000 Discovery Points', icon: 'rocket', test: s => s.points >= 10000 },
-  { id: 'k100', title: '100,000 Club', desc: 'Reach 100,000 Discovery Points', icon: 'planet', test: s => s.points >= 100000 },
-];
-
 export function summarise(finds) {
-  const s = { count: finds.length, points: 0, cats: { card: 0, model: 0, rock: 0 }, rar: { common: 0, rare: 0, ultra: 0 }, pristine: 0 };
+  const s = { count: finds.length, points: 0, cats: Object.fromEntries(CAT_ORDER.map(c => [c, 0])), rar: { common: 0, rare: 0, ultra: 0 }, pristine: 0 };
   for (const f of finds) {
-    s.points += f.points; s.cats[f.category]++; s.rar[f.rarity]++; if (f.condition === 4) s.pristine++;
+    s.points += f.points; s.cats[f.category] = (s.cats[f.category] || 0) + 1; s.rar[f.rarity]++; if (f.condition === 4) s.pristine++;
   }
   return s;
 }

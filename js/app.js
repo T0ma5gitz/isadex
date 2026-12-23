@@ -2,7 +2,8 @@
 import * as db from './db.js';
 import { sfx, unlock, setMuted, isMuted } from './sound.js';
 import * as image from './image.js';
-import { RARITIES, CONDITIONS, CATEGORIES, rollStats, payoffTier, MILESTONES, summarise } from './stats.js';
+import { RARITIES, CONDITIONS, CATEGORIES, CAT_ORDER, rollStats, payoffTier, summarise } from './stats.js';
+import { TIERS, TIERED, SPECIALS, RANKS, TOTAL_STICKERS, rankFor, rankGroup, stickerStats, valueOf, earnedKeys, tierOf, describe, nextGoals, migrateEarned } from './stickers.js';
 import { icon, hydrateIcons } from './icons.js';
 import { stageHTML, STAGE_MS } from './stage.js';
 import { makeShareCard, shareText } from './share.js';
@@ -11,9 +12,9 @@ import { makeShareCard, shareText } from './share.js';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Number(n).toLocaleString('en-GB');
+const fmtShort = iso => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const fmtDate = iso => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const CAT_ORDER = ['card', 'model', 'rock'];
 
 // ---------- settings ----------
 const SKEY = 'isadex.settings.v1';
@@ -41,7 +42,7 @@ function applySettings() {
 mq.addEventListener?.('change', applySettings);
 
 // ---------- state ----------
-const state = { finds: [], shelf: 'all', earned: {}, storageOK: true, draft: null, stream: null, screen: 'home', current: null };
+const state = { finds: [], shelf: 'all', earned: {}, xp: 0, shares: 0, rankSeen: 0, storageOK: true, draft: null, stream: null, screen: 'home', current: null };
 const urls = new Map();
 function urlFor(find, kind = 'thumb') {
   const key = find.id + ':' + kind;
@@ -99,22 +100,44 @@ function openSheet(html, onMount) {
 }
 $('sheetLayer').addEventListener('click', e => { if (e.target === $('sheetLayer')) sheetClose?.(); });
 
+// ---------- stickers: little building blocks ----------
+// Only revealed finds count, so a sticker is never handed out before its find's big reveal.
+const stStats = () => stickerStats(state.finds.filter(f => f.revealed), { xp: state.xp, shares: state.shares });
+const earnedCount = () => Object.keys(state.earned).filter(k => validKey(k)).length;
+const KEYS = new Set([...TIERED.flatMap(t => TIERS.map((_, i) => `${t.id}:${i + 1}`)), ...SPECIALS.map(x => x.id)]);
+const validKey = k => KEYS.has(k);
+// A round sticker: kind is t1–t5 (Bronze…Rainbow), sp (special), sec (secret found), lock or q (secret, not found).
+function badge(iconName, kind, cls = '') {
+  return `<span class="sb sb-${kind} ${cls}"><span class="sb-in">${icon(kind === 'lock' ? 'lock' : kind === 'q' ? 'question' : iconName)}</span></span>`;
+}
+const keyKind = d => (d.special ? (d.secret ? 'sec' : 'sp') : 't' + d.tier);
+function rankBadge(rk, cls = '') {
+  return `<span class="rk g${rankGroup(rk.index)} ${cls}" aria-hidden="true"><b>${rk.index + 1}</b>${rk.stars ? `<i>★${rk.stars}</i>` : ''}</span>`;
+}
+const bar = f => `<span class="pbar"><i style="--f:${Math.max(0, Math.min(1, f)).toFixed(3)}"></i></span>`;
+
 // ---------- home / collection ----------
 function renderHome() {
-  const s = summarise(state.finds);
+  const s = summarise(state.finds), rk = rankFor(state.xp);
   $('totFinds').textContent = fmt(s.count);
-  $('totPoints').textContent = fmt(s.points);
+  $('totPoints').textContent = fmt(state.xp);
+  $('rankRow').innerHTML = `${rankBadge(rk)}<span class="rr-text"><small>Explorer Rank</small><b>${rk.name}</b>${bar(rk.frac)}<em>${fmt(rk.toGo)} points to ${rk.nextName}</em></span>${icon('next', 'rr-chev')}`;
+  $('rankRow').setAttribute('aria-label', `Explorer Rank: ${rk.name}. ${rk.toGo} points to ${rk.nextName}. Open the Sticker Book`);
   $('totCats').innerHTML = CAT_ORDER.map(c => `<div class="tc tc-${c}">${icon(CATEGORIES[c].icon)}<b>${s.cats[c]}</b><span>${CATEGORIES[c].shelf}</span></div>`).join('');
   $('totRarity').innerHTML = Object.entries(RARITIES).map(([k, r]) => `<div class="tr tr-${k}"><i style="--c:${r.color}"></i><span>${r.label}</span><b>${s.rar[k]}</b></div>`).join('');
 
-  const tabs = [['all', 'All Finds', s.count], ...CAT_ORDER.map(c => [c, CATEGORIES[c].shelf, s.cats[c]])];
+  $('upNext').innerHTML = nextGoals(stStats(), state.earned, 3).map(g =>
+    `<button type="button" class="un" data-st="${g.t.id}">${badge(g.icon, 't' + g.tier, 'sm')}<span class="un-text"><b>${esc(g.title)}</b><small>${esc(g.text)}</small>${bar(g.frac)}</span><em>${fmt(g.v)}/${fmt(g.goal)}</em></button>`).join('')
+    || `<p class="un-done">Every sticker is at Rainbow. Legend!</p>`;
+
+  const tabs = [['all', 'All', s.count], ...CAT_ORDER.map(c => [c, CATEGORIES[c].shelf, s.cats[c]])];
   $('shelfTabs').innerHTML = tabs.map(([k, label, n]) =>
-    `<button type="button" role="tab" class="tab${state.shelf === k ? ' on' : ''}" aria-selected="${state.shelf === k}" data-shelf="${k}"><span>${k === 'all' ? 'All Finds' : label}</span><em>${k === 'all' ? icon('star') : icon(CATEGORIES[k].icon)}${n}</em></button>`).join('');
+    `<button type="button" role="tab" class="tab${state.shelf === k ? ' on' : ''}" aria-selected="${state.shelf === k}" data-shelf="${k}"><span>${label}</span><em>${k === 'all' ? icon('star') : icon(CATEGORIES[k].icon)}${n}</em></button>`).join('');
 
   const list = state.finds.filter(f => state.shelf === 'all' || f.category === state.shelf);
   if (!list.length) {
     const what = state.shelf === 'all' ? 'Your IsaDex is empty.' : `No ${CATEGORIES[state.shelf].shelf.toLowerCase()} yet.`;
-    $('grid').innerHTML = `<div class="empty"><div class="empty-art">${icon('scan')}</div><p><b>${what}</b><br>Tap <em>Scan a find</em> to add your first one.</p></div>`;
+    $('grid').innerHTML = `<div class="empty"><div class="empty-art">${icon(state.shelf === 'all' ? 'scan' : CATEGORIES[state.shelf].icon)}</div><p><b>${what}</b><br>Tap <em>Scan a find</em> to add ${state.shelf === 'all' ? 'your first one' : 'one'}.</p></div>`;
   } else {
     $('grid').innerHTML = list.map(f => {
       const r = RARITIES[f.rarity];
@@ -128,12 +151,10 @@ function renderHome() {
     }).join('');
   }
 
-  $('msGrid').innerHTML = MILESTONES.map(m => {
-    const got = state.earned[m.id];
-    return `<div class="sticker${got ? ' got' : ''}" title="${esc(m.desc)}">
-      <div class="st-badge">${icon(got ? m.icon : 'lock')}</div>
-      <b>${m.title}</b><span>${got ? 'Earned ' + fmtDate(got) : m.desc}</span></div>`;
-  }).join('');
+  const n = earnedCount();
+  const recent = Object.entries(state.earned).filter(([k]) => validKey(k)).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 5).map(([k]) => describe(k));
+  $('bookEntry').innerHTML = `<span class="be-ic">${icon('stickerbook')}</span><span class="be-text"><b>Sticker Book</b><small>${n} of ${TOTAL_STICKERS} stickers collected</small>${bar(n / TOTAL_STICKERS)}</span>
+    <span class="be-recent">${recent.map(d => badge(d.icon, keyKind(d), 'xs')).join('')}</span>${icon('next', 'be-chev')}`;
 
   const bn = $('storageBanner');
   bn.hidden = state.storageOK;
@@ -143,6 +164,7 @@ function renderHome() {
 $('shelfTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-shelf]'); if (!b) return;
   state.shelf = b.dataset.shelf; sfx.tap(); renderHome();
+  $('shelfTabs').querySelector('.tab.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
 });
 $('grid').addEventListener('click', e => {
   const c = e.target.closest('.find-card'); if (!c) return;
@@ -151,18 +173,142 @@ $('grid').addEventListener('click', e => {
   if (!f.revealed) startReveal(f); else openDetail(f);
 });
 
-async function checkMilestones(announce) {
-  const s = summarise(state.finds);
-  const fresh = MILESTONES.filter(m => !state.earned[m.id] && m.test(s));
-  if (!fresh.length) return;
-  const today = new Date().toISOString();
-  fresh.forEach(m => (state.earned[m.id] = today));
-  try { await db.setMeta('earned', state.earned); } catch {}
-  if (announce) {
-    await sleep(1600);
-    toast(`Sticker unlocked: ${fresh.map(m => m.title).join(', ')}!`);
-    sfx.chime();
+// Works out new stickers and rank-ups. With announce, celebrates them (or nudges toward the next goal).
+async function checkStickers({ announce = false, find = null, delay = 1500, nudge = true } = {}) {
+  const s = stStats();
+  const fresh = earnedKeys(s).filter(k => !state.earned[k]);
+  const now = new Date().toISOString();
+  fresh.forEach(k => (state.earned[k] = now));
+  const rk = rankFor(state.xp), rankedUp = rk.level > state.rankSeen;
+  state.rankSeen = Math.max(state.rankSeen, rk.level);
+  try {
+    if (fresh.length) await db.setMeta('earned', state.earned);
+    await db.setMeta('rankSeen', state.rankSeen);
+  } catch {}
+  if (!announce) return;
+  await sleep(delay);
+  if (fresh.length || rankedUp) showReward(fresh, rankedUp ? rk : null, find);
+  else if (nudge) {
+    const g = nextGoals(stStats(), state.earned, 1, find?.category)[0];
+    if (g) toast(`Next up: ${g.text} for ${g.title}!`);
   }
+}
+
+// ---------- reward celebration ----------
+const rewardQueue = [];
+let rewardOpen = false;
+function showReward(keys, rk, find) {
+  if (rewardOpen) { rewardQueue.push([keys, rk, find]); return; }
+  rewardOpen = true;
+  const el = $('reward'), rm = reduced();
+  // Tiered stickers that jumped several levels at once show just the highest one.
+  const best = new Map();
+  for (const k of keys) { const d = describe(k); const prev = best.get(d.id); if (!prev || d.tier > prev.tier) best.set(d.id, d); }
+  const list = [...best.values()];
+  $('rwRank').hidden = !rk;
+  if (rk) $('rwRank').innerHTML = `${rankBadge(rk, 'big')}<p class="rw-kicker">Rank up!</p><p class="rw-rankname">You're now a <b>${rk.name}</b></p>`;
+  $('rwTitle').textContent = !list.length ? 'Keep exploring!' : list.length === 1 ? 'New sticker!' : `${list.length} new stickers!`;
+  $('rwTitle').hidden = !list.length;
+  el.classList.toggle('many', list.length + (rk ? 3 : 0) > 6);   // lots at once: smaller badges so it all fits
+  $('rwStickers').innerHTML = list.map((d, i) => `<div class="rw-st" style="--i:${i + (rk ? 3 : 0)}">${badge(d.icon, keyKind(d))}<b>${esc(d.title)}</b><small>${d.special ? (d.secret ? 'Secret sticker' : 'Special') : d.tierName}</small></div>`).join('');
+  const g = nextGoals(stStats(), state.earned, 1, find?.category)[0];
+  $('rwNext').innerHTML = g ? `${icon('target')}<span>Next: ${esc(g.text)} for <b>${esc(g.title)}</b></span>` : '';
+  el.hidden = false; el.classList.remove('out');
+  $('app').inert = true;
+  requestAnimationFrame(() => el.classList.add('on'));
+  if (!settings.muted) {
+    let t = 0;
+    if (rk) { sfx.rankUp(); t = 650; }
+    list.slice(0, 8).forEach((_, i) => setTimeout(() => sfx.sticker(i), t + (rm ? 0 : 250 + i * 160)));
+  }
+  setTimeout(() => $('rwOk').focus({ preventScroll: true }), 60);
+}
+function closeReward() {
+  if (!rewardOpen) return;
+  const el = $('reward');
+  sfx.tap();
+  el.classList.add('out'); el.classList.remove('on');
+  setTimeout(() => {
+    el.hidden = true; rewardOpen = false; $('app').inert = false;
+    if (state.screen === 'home') renderHome();
+    if (state.screen === 'book') renderBook();
+    const next = rewardQueue.shift(); if (next) showReward(...next);
+  }, reduced() ? 100 : 280);
+}
+$('rwOk').addEventListener('click', closeReward);
+$('reward').addEventListener('keydown', e => { if (e.key === 'Escape') closeReward(); });
+
+// ---------- sticker book ----------
+function stickerTile(t) {
+  const s = stStats();
+  if (t.goal) {
+    const tier = tierOf(t, state.earned), max = tier >= TIERS.length, v = valueOf(t, s);
+    const next = max ? t.goal[TIERS.length - 1] : t.goal[tier];
+    const name = tier ? (t.names?.[tier - 1] || t.title) : t.title;
+    return `<button type="button" class="stk${tier ? ' got' : ''}" data-st="${t.id}">${badge(t.icons?.[Math.max(0, tier - 1)] || t.icon, tier ? 't' + tier : 'off')}
+      <b>${esc(name)}</b><small>${tier ? TIERS[tier - 1].name : 'Not started'}</small>
+      <span class="pips" aria-hidden="true">${TIERS.map((_, i) => `<i class="${i < tier ? 'on t' + (i + 1) : ''}"></i>`).join('')}</span>
+      ${max ? '<span class="stk-max">Maxed out!</span>' : `<span class="stk-prog">${bar(Math.min(v, next) / next)}<em>${fmt(Math.min(v, next))}/${fmt(next)}</em></span>`}</button>`;
+  }
+  const got = state.earned[t.id];
+  const kind = got ? (t.secret ? 'sec' : 'sp') : t.secret ? 'q' : 'off';
+  return `<button type="button" class="stk${got ? ' got' : ''}${t.secret ? ' secret' : ''}" data-st="${t.id}">${badge(t.icon, kind)}
+    <b>${got || !t.secret ? esc(t.title) : 'Secret'}</b><small>${got ? 'Earned ' + fmtShort(got) : t.secret ? esc(t.hint) : esc(t.desc)}</small></button>`;
+}
+function renderBook() {
+  const rk = rankFor(state.xp), n = earnedCount();
+  const counts = TIERS.map((_, i) => TIERED.filter(t => tierOf(t, state.earned) === i + 1).length);
+  const secretsGot = SPECIALS.filter(x => x.secret && state.earned[x.id]).length, secretsAll = SPECIALS.filter(x => x.secret).length;
+  $('bookBody').innerHTML = `
+    <button type="button" class="rank-hero" id="openRanks">${rankBadge(rk, 'big')}
+      <span class="rh-text"><small>Explorer Rank ${rk.level + 1}</small><b>${rk.name}</b>${bar(rk.frac)}<em>${fmt(rk.toGo)} points to ${rk.nextName}</em><span class="link-btn">See all ranks</span></span></button>
+    <div class="book-sum">
+      <div class="ring" style="--f:${(n / TOTAL_STICKERS).toFixed(3)}"><b>${n}</b><small>of ${TOTAL_STICKERS}</small></div>
+      <div class="bs-text"><b>${n ? `${n} sticker${n === 1 ? '' : 's'} collected` : 'No stickers yet'}</b><small>${n ? `${TOTAL_STICKERS - n} more to find. Keep exploring!` : 'Scan your first find to start your collection.'}</small></div>
+      <div class="bs-tiers">${TIERS.map((t, i) => `<span>${badge('star', 't' + (i + 1), 'xs')}<b>${counts[i]}</b><small>${t.name}</small></span>`).join('')}<span>${badge('question', 'sec', 'xs')}<b>${secretsGot}</b><small>Secret</small></span></div>
+    </div>
+    <h2 class="book-h">Collections</h2><p class="book-p">Fill each shelf to level these up.</p>
+    <div class="stk-grid">${TIERED.filter(t => t.group === 'collections').map(stickerTile).join('')}</div>
+    <h2 class="book-h">Explorer</h2><p class="book-p">Big goals for a big explorer.</p>
+    <div class="stk-grid">${[...TIERED.filter(t => t.group === 'explorer'), ...SPECIALS.filter(x => !x.secret)].map(stickerTile).join('')}</div>
+    <h2 class="book-h">Secret stickers</h2><p class="book-p">Can you work out how to find them all?</p>
+    <div class="stk-grid">${SPECIALS.filter(x => x.secret).map(stickerTile).join('')}</div>`;
+}
+function openBook() { unlock(); sfx.tap(); renderBook(); show('book'); }
+document.addEventListener('click', e => {
+  if (e.target.closest('.js-book') || e.target.closest('#rankRow')) { openBook(); return; }
+  if (e.target.closest('#openRanks')) { sfx.tap(); ranksSheet(); return; }
+  const st = e.target.closest('[data-st]');
+  if (st && !e.target.closest('.sheet')) { sfx.tap(); stickerSheet(st.dataset.st); }
+});
+
+function stickerSheet(id) {
+  const t = TIERED.find(x => x.id === id), x = SPECIALS.find(m => m.id === id);
+  if (t) {
+    const v = valueOf(t, stStats()), tier = tierOf(t, state.earned);
+    openSheet(`<div class="ss-head">${badge(t.icons?.[Math.max(0, tier - 1)] || t.icon, tier ? 't' + tier : 'off', 'lg')}<h2 id="sheetTitle">${esc(t.title)}</h2><p>${tier ? `${TIERS[tier - 1].name} level` : 'Not started yet'}</p></div>
+      <ol class="tier-list">${TIERS.map((T, i) => {
+        const key = `${t.id}:${i + 1}`, got = state.earned[key], goal = t.goal[i];
+        return `<li class="${got ? 'got' : ''}">${badge(t.icons?.[i] || t.icon, got ? 't' + (i + 1) : 'off', 'sm')}<span><b>${T.name}${t.names ? ` · ${esc(t.names[i])}` : ''}</b><small>${esc(t.say(goal))}</small>
+          ${got ? `<em>Earned ${fmtDate(got)}</em>` : `${bar(Math.min(v, goal) / goal)}<em>${fmt(Math.min(v, goal))} / ${fmt(goal)}</em>`}</span></li>`;
+      }).join('')}</ol>
+      <div class="sheet-actions"><button class="btn primary big wide" type="button" data-close>Got it</button></div>`);
+  } else if (x) {
+    const got = state.earned[x.id], hide = x.secret && !got;
+    openSheet(`<div class="ss-head">${badge(x.icon, got ? (x.secret ? 'sec' : 'sp') : hide ? 'q' : 'off', 'lg')}<h2 id="sheetTitle">${hide ? 'Secret sticker' : esc(x.title)}</h2>
+      <p>${hide ? `Clue: ${esc(x.hint)}` : esc(x.desc)}</p>${got ? `<p class="ss-date">Earned ${fmtDate(got)}</p>` : ''}</div>
+      <div class="sheet-actions"><button class="btn primary big wide" type="button" data-close>${hide ? 'I\u2019ll find it!' : 'Got it'}</button></div>`);
+  }
+}
+
+function ranksSheet() {
+  const rk = rankFor(state.xp);
+  openSheet(`<h2 id="sheetTitle">Explorer Ranks</h2><p>Every find earns Discovery Points. They never go down, so your rank only ever goes up.</p>
+    <ol class="rank-list">${RANKS.map((R, i) => {
+      const me = rankFor(R.at), reached = rk.index >= i;
+      return `<li class="${reached ? 'got' : ''}${rk.index === i ? ' now' : ''}">${rankBadge(me, 'sm')}<span><b>${R.name}</b><small>${i ? fmt(R.at) + ' points' : 'Where everyone starts'}</small></span>${reached ? icon('check', 'rl-ok') : ''}</li>`;
+    }).join('')}<li class="${rk.stars ? 'got' : ''}"><span class="rk g4 sm" aria-hidden="true"><b>★</b></span><span><b>Grand Master stars</b><small>A new star for every 10,000 points after that${rk.stars ? ` · you have ${rk.stars}` : ''}</small></span></li></ol>
+    <div class="sheet-actions"><button class="btn primary big wide" type="button" data-close>Got it</button></div>`);
 }
 
 // ---------- capture ----------
@@ -263,7 +409,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------- category + name ----------
 const list = $('catList'), catBtn = $('catButton');
 list.innerHTML = CAT_ORDER.map(c => `<li role="option" id="opt-${c}" data-cat="${c}" aria-selected="false" tabindex="-1">
-  <span class="opt-ic">${icon(CATEGORIES[c].icon)}</span><span class="opt-txt"><b>${CATEGORIES[c].label}</b><small>Goes in a ${CATEGORIES[c].container}</small></span></li>`).join('');
+  <span class="opt-ic">${icon(CATEGORIES[c].icon)}</span><span class="opt-txt"><b>${CATEGORIES[c].label}</b><small>Goes ${c === 'book' ? 'on' : 'in'} a ${CATEGORIES[c].container}</small></span></li>`).join('');
 
 let animBusy = false;
 function openBuild() {
@@ -282,6 +428,7 @@ function setList(open) {
   list.hidden = !open;
   catBtn.setAttribute('aria-expanded', String(open));
   $('catDropdown').classList.toggle('open', open);
+  $('build').classList.toggle('picking', open);
   if (open) {
     const sel = list.querySelector(`[data-cat="${state.draft?.category}"]`) || list.firstElementChild;
     sel.focus({ preventScroll: true });
@@ -315,6 +462,9 @@ async function chooseCategory(cat) {
     if (cat === 'card') { setTimeout(sfx.slide, 250); setTimeout(sfx.clink, 1000); setTimeout(sfx.shine, 1150); }
     if (cat === 'model') { setTimeout(sfx.whoosh, 150); setTimeout(sfx.clunk, 820); setTimeout(sfx.shine, 1150); }
     if (cat === 'rock') { setTimeout(sfx.whoosh, 100); setTimeout(sfx.plop, 700); setTimeout(sfx.clink, 1200); }
+    if (cat === 'book') { setTimeout(sfx.page, 150); setTimeout(sfx.clunk, 640); setTimeout(sfx.slide, 950); setTimeout(sfx.tick, 1300); setTimeout(sfx.shine, 1400); }
+    if (cat === 'wildlife') { setTimeout(sfx.whoosh, 100); setTimeout(sfx.clink, 780); setTimeout(sfx.chirp, 1000); setTimeout(sfx.shine, 1450); }
+    if (cat === 'treasure') { setTimeout(sfx.creak, 40); setTimeout(sfx.plop, 620); setTimeout(sfx.clunk, 1080); setTimeout(sfx.coins, 1180); setTimeout(sfx.shine, 1500); }
   }
   await sleep(ms);
   animBusy = false;
@@ -611,9 +761,10 @@ async function finishReveal(find, r, natural = false) {
   $('viewFind').focus({ preventScroll: true });
   if (!find.revealed) {
     find.revealed = true;
-    try { await db.updateFind(find.id, { revealed: true }); } catch {}
+    state.xp += find.points;   // lifetime Discovery Points: added once, when the find is first revealed
+    try { await db.updateFind(find.id, { revealed: true }); await db.setMeta('xp', state.xp); } catch {}
   }
-  checkMilestones(true);
+  checkStickers({ announce: true, find, delay: natural ? 1500 : 450 });
 }
 
 $('skip').addEventListener('click', () => {
@@ -708,7 +859,7 @@ function renameSheet(find) {
 
 function deleteSheet(find) {
   openSheet(`<h2 id="sheetTitle">Delete “${esc(find.name)}”?</h2>
-    <p>Its photo and its ${fmt(find.points)} Discovery Points will leave your IsaDex. Stickers you have already earned stay.</p>
+    <p>Its photo will leave your IsaDex. You keep its ${fmt(find.points)} Discovery Points, your rank and every sticker you've earned.</p>
     <div class="sheet-actions"><button class="btn ghost big" type="button" data-close>Keep it</button><button class="btn danger big" type="button" id="confirmDelete">${icon('trash')}Delete</button></div>`,
   (sheet, close) => sheet.querySelector('#confirmDelete').addEventListener('click', async () => {
     try {
@@ -736,7 +887,7 @@ function shareSheet(find) {
     let file;
     try {
       const number = state.finds.filter(f => f.createdAt <= find.createdAt).length;
-      const blob = await makeShareCard(find, { photoUrl: urlFor(find, 'photo'), profileUrl: 'icons/profile.png', number });
+      const blob = await makeShareCard(find, { photoUrl: urlFor(find, 'photo'), profileUrl: 'icons/profile.png', number, rank: rankFor(state.xp).name });
       const safe = find.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'find';
       file = new File([blob], `isadex-${safe}.png`, { type: 'image/png' });
       shareUrl = URL.createObjectURL(blob);
@@ -758,6 +909,8 @@ function shareSheet(find) {
           document.body.appendChild(a); a.click(); a.remove();
         }
         sfx.chime(); close(); toast('Shared!');
+        state.shares++; db.setMeta('shares', state.shares).catch(() => {});
+        checkStickers({ announce: true, find, delay: 900, nudge: false });
       } catch (err) {
         if (err?.name !== 'AbortError') toast('Sharing did not work this time. Try again.');
       }
@@ -771,7 +924,7 @@ function settingsSheet() {
     <div class="set-row"><span>${icon('sound')}Sound</span><button type="button" class="switch" id="swSound" role="switch" aria-checked="${!settings.muted}" aria-label="Sound"><i></i></button></div>
     <div class="set-row"><span>${icon('still')}Reduced motion</span><button type="button" class="switch" id="swMotion" role="switch" aria-checked="${reduced()}" aria-label="Reduced motion"><i></i></button></div>
     <button class="btn ghost wide replay" type="button" id="replayWelcome">${icon('sparkle')}Replay the welcome tour</button>
-    <p class="ver">IsaDex v2 · Wardstar Games</p>
+    <p class="ver">IsaDex v3 · Wardstar Games</p>
     <div class="sheet-actions"><button class="btn primary big wide" type="button" data-close>Done</button></div>`,
   sheet => {
     sheet.querySelector('#swSound').addEventListener('click', e => { settings.muted = !settings.muted; saveSettings(); applySettings(); e.currentTarget.setAttribute('aria-checked', String(!settings.muted)); unlock(); sfx.tap(); });
@@ -816,11 +969,11 @@ document.addEventListener('pointerdown', unlock, { once: true, capture: true });
 
 // ---------- first-launch welcome tour ----------
 // Shown once, straight after the very first launch sequence. Can be replayed from Settings.
-const WKEY = 'isadex.welcomed.v1';
+const WKEY = 'isadex.welcomed.v2';   // v2: shown again once, to introduce the new kinds of find, stickers and ranks
 const welcomeSeen = () => { try { return localStorage.getItem(WKEY) === '1'; } catch { return false; } };
 const wl = { el: $('welcome'), vp: $('wlViewport'), track: $('wlTrack'), dots: $('wlDots'), next: $('wlNext'), skip: $('wlSkip'), i: 0, open: false };
 const wlSlides = [...wl.track.children];
-const WL_NEXT = ['Show me how', 'Next', 'Next', 'Next', 'Start collecting!'];
+const WL_NEXT = ['Show me how', 'Next', 'Next', 'Next', 'Next', 'Start collecting!'];
 let wlTimers = [];
 { // the name types itself in, one letter at a time
   const t = wl.el.querySelector('.ap-typed');
@@ -840,7 +993,28 @@ function wlSounds(i, delay = 0) {
   if (i === 1) at(1610, sfx.shutter);
   if (i === 2) { at(820, sfx.pick); for (let k = 0; k < 11; k++) at(1360 + k * 100, sfx.tick); }
   if (i === 3) { let t = 200, g = 40; for (let k = 0; k < 16; k++) { at(t, sfx.tick); t += g; g *= 1.13; } at(2720, sfx.lock); at(2780, sfx.shine); }
-  if (i === 4) { for (let k = 0; k < 6; k++) at(330 + k * 220, sfx.lock); at(1650, sfx.chime); }
+  if (i === 4) { [0, 1, 2, 3, 4].forEach(k => at(450 + k * 850, () => sfx.sticker(k))); at(4000, sfx.chime); }
+  if (i === 5) { for (let k = 1; k < 12; k++) at(300 + k * 260, sfx.tick); at(3250, sfx.rankUp); }
+}
+// Steps 4 and 5 play little loops: a sticker levelling up, and the ranks climbing.
+let wlLoop = null;
+const WL_TIER = ['Bronze', 'Silver', 'Gold', 'Diamond', 'Rainbow'];
+const WL_RANKS = ['Rookie Explorer', 'Pocket Finder', 'Trail Scout', 'Keen Eye', 'Pathfinder', 'Treasure Tracker', 'Field Expert', 'Master Collector', 'Legend Hunter', 'Dex Champion', 'Mythic Explorer', 'Grand Master'];
+function wlArt(i) {
+  clearInterval(wlLoop); wlLoop = null;
+  const rmNow = reduced();
+  const tier = k => {
+    const b = $('wlTierBadge'); b.className = `sb sb-t${k + 1}`; $('wlTierName').textContent = WL_TIER[k];
+    [...$('wlTierPips').children].forEach((p, j) => (p.className = j <= k ? 'on t' + (j + 1) : ''));
+    if (!rmNow) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  };
+  const rank = k => {
+    const b = $('wlRank'); b.className = `rk big g${k >= 11 ? 4 : k >= 9 ? 3 : k >= 6 ? 2 : k >= 3 ? 1 : 0}`; b.firstElementChild.textContent = k + 1;
+    $('wlRankName').textContent = WL_RANKS[k]; $('wlRankBar').style.setProperty('--f', (k / 11).toFixed(3));
+    if (!rmNow) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  };
+  if (i === 4) { if (rmNow) return tier(2); let k = 0; tier(0); wlLoop = setInterval(() => { k = (k + 1) % 5; tier(k); }, 850); }
+  if (i === 5) { if (rmNow) return rank(11); let k = 0; rank(0); wlLoop = setInterval(() => { if (++k > 11) { clearInterval(wlLoop); return; } rank(k); }, 260); }
 }
 function wlGo(i, mode) {
   i = Math.max(0, Math.min(wlSlides.length - 1, i));
@@ -854,6 +1028,7 @@ function wlGo(i, mode) {
   wl.el.setAttribute('aria-labelledby', `wlTitle${i}`);
   if (mode === 'open') wlSounds(i, 350);
   else if (moved) { sfx.slide(); wlSounds(i); }
+  if (moved || mode === 'open') wlArt(i);
 }
 function wlOpen() {
   if (wl.open) return;
@@ -873,6 +1048,7 @@ function wlClose() {
   wl.open = false;
   try { localStorage.setItem(WKEY, '1'); } catch {}
   wlTimers.forEach(clearTimeout); wlTimers = [];
+  clearInterval(wlLoop);
   if (!settings.muted) sfx.launchWhoosh();
   wl.el.classList.add('out');
   $('app').inert = false;
@@ -920,11 +1096,21 @@ async function boot() {
   try {
     state.finds = await db.allFinds();
     state.earned = (await db.getMeta('earned')) || {};
+    if (migrateEarned(state.earned)) await db.setMeta('earned', state.earned);
+    const xp = await db.getMeta('xp');
+    // First run of this version: lifetime points start from the finds already revealed.
+    // Never less than the finds he has now (deleted finds keep their points, so it can be more).
+    const have = state.finds.filter(f => f.revealed).reduce((a, f) => a + f.points, 0);
+    state.xp = Math.max(typeof xp === 'number' ? xp : 0, have);
+    if (state.xp !== xp) await db.setMeta('xp', state.xp);
+    state.shares = (await db.getMeta('shares')) || 0;
+    const seen = await db.getMeta('rankSeen');
+    state.rankSeen = typeof seen === 'number' ? seen : rankFor(state.xp).level;
   } catch (err) {
     state.storageOK = false;
   }
   renderHome();
-  checkMilestones(false).then(renderHome);
+  checkStickers().then(renderHome);
 }
 
 // Cold launch: a lone "Tap to start" button. The tap unlocks sound (iPhones only allow audio

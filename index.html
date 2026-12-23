@@ -70,6 +70,7 @@
 
       <section class="totals" aria-labelledby="totalsTitle">
         <h2 id="totalsTitle" class="sr-only">Totals</h2>
+        <button type="button" class="rank-row" id="rankRow"></button>
         <div class="totals-main">
           <div><b id="totFinds">0</b><span>finds</span></div>
           <div><b id="totPoints">0</b><span>Discovery Points</span></div>
@@ -78,13 +79,15 @@
         <div class="totals-rarity" id="totRarity"></div>
       </section>
 
+      <section class="upnext" aria-labelledby="unTitle">
+        <div class="sec-head"><h2 id="unTitle">Up next</h2><button type="button" class="link-btn js-book">Sticker Book</button></div>
+        <div id="upNext" class="un-list"></div>
+      </section>
+
       <nav class="shelf-tabs" role="tablist" aria-label="Collection shelves" id="shelfTabs"></nav>
       <div id="grid" class="grid" aria-live="polite"></div>
 
-      <section class="milestones" aria-labelledby="msTitle">
-        <h2 id="msTitle">Sticker milestones</h2>
-        <div id="msGrid" class="ms-grid"></div>
-      </section>
+      <button type="button" class="book-entry js-book" id="bookEntry"></button>
 
     </div>
   </section>
@@ -200,6 +203,16 @@
     </footer>
   </section>
 
+  <!-- STICKER BOOK -->
+  <section class="screen" id="book" data-screen="book" hidden>
+    <header class="topbar">
+      <button class="icon-btn" type="button" data-back aria-label="Back to collection" data-icon="back"></button>
+      <h2 class="topbar-title">Sticker Book</h2>
+      <button class="icon-btn js-mute" type="button" aria-label="Sound"></button>
+    </header>
+    <div class="scroll-body" id="bookBody"></div>
+  </section>
+
   <!-- DETAIL -->
   <section class="screen" id="detail" data-screen="detail" hidden>
     <header class="topbar">
@@ -240,10 +253,11 @@
       </section>
       <section class="wl-slide" aria-labelledby="wlTitle2">
         <div class="wl-art art-pick" aria-hidden="true">
-          <div class="ap-row"><span class="ap-tile t1"><i data-icon="card"></i>Card</span><span class="ap-tile t2"><i data-icon="model"></i>Model</span><span class="ap-tile t3"><i data-icon="rock"></i>Rock</span></div>
+          <div class="ap-row"><span class="ap-tile t1"><i data-icon="card"></i>Card</span><span class="ap-tile t2"><i data-icon="model"></i>Model</span><span class="ap-tile t3"><i data-icon="rock"></i>Rock</span>
+            <span class="ap-tile t4"><i data-icon="book"></i>Book</span><span class="ap-tile t5"><i data-icon="paw"></i>Animal</span><span class="ap-tile t6"><i data-icon="chest"></i>Treasure</span></div>
           <div class="ap-name"><span class="ap-typed">Sparkle Fox</span><span class="ap-caret"></span></div>
         </div>
-        <div class="wl-copy"><p class="wl-kicker">Step 2</p><h2 id="wlTitle2">Pick it &amp; name it</h2><p>Is it a Pokémon Card, a Warhammer Model or a Rock? Choose one, then give it a name.</p></div>
+        <div class="wl-copy"><p class="wl-kicker">Step 2</p><h2 id="wlTitle2">Pick it &amp; name it</h2><p>A card, a model, a rock, a book, an animal or a treasure? Choose one, then give it a name.</p></div>
       </section>
       <section class="wl-slide" aria-labelledby="wlTitle3">
         <div class="wl-art art-scan" aria-hidden="true">
@@ -254,15 +268,38 @@
       </section>
       <section class="wl-slide" aria-labelledby="wlTitle4">
         <div class="wl-art art-collect" aria-hidden="true">
-          <div class="ac-grid"><span class="ac-st"><i data-icon="star"></i></span><span class="ac-st"><i data-icon="gem"></i></span><span class="ac-st"><i data-icon="crown"></i></span><span class="ac-st"><i data-icon="bolt"></i></span><span class="ac-st"><i data-icon="trophy"></i></span><span class="ac-st"><i data-icon="rocket"></i></span></div>
+          <div class="ac-row">
+            <span class="ac-side"><span class="sb sb-sec"><span class="sb-in" data-icon="moon"></span></span></span>
+            <span class="ac-main"><span class="sb sb-t1" id="wlTierBadge"><span class="sb-in" data-icon="rock"></span></span><span class="ac-label" id="wlTierName">Bronze</span>
+              <span class="pips" id="wlTierPips"><i></i><i></i><i></i><i></i><i></i></span></span>
+            <span class="ac-side"><span class="sb sb-q"><span class="sb-in" data-icon="question"></span></span></span>
+          </div>
         </div>
-        <div class="wl-copy"><p class="wl-kicker">Step 4</p><h2 id="wlTitle4">Collect them all</h2><p>Fill your shelves, unlock stickers and race for the <b>100,000 Club</b>!</p></div>
+        <div class="wl-copy"><p class="wl-kicker">Step 4</p><h2 id="wlTitle4">Collect stickers</h2><p>Level them up from <b>Bronze</b> all the way to <b>Rainbow</b>, and hunt down the secret ones!</p></div>
+      </section>
+      <section class="wl-slide" aria-labelledby="wlTitle5">
+        <div class="wl-art art-rank" aria-hidden="true">
+          <span class="rk big" id="wlRank"><b>1</b></span>
+          <span class="ar-name" id="wlRankName">Rookie Explorer</span>
+          <span class="pbar ar-bar"><i id="wlRankBar" style="--f:0"></i></span>
+        </div>
+        <div class="wl-copy"><p class="wl-kicker">Step 5</p><h2 id="wlTitle5">Rank up!</h2><p>Every find earns <b>Discovery Points</b>. Climb from Rookie Explorer all the way to <b>Grand Master</b>!</p></div>
       </section>
     </div>
   </div>
   <div class="wl-foot">
     <div class="wl-dots" id="wlDots" role="tablist" aria-label="Welcome steps"></div>
     <button class="btn primary big wide" type="button" id="wlNext">Show me how</button>
+  </div>
+</div>
+<div class="reward" id="reward" hidden role="dialog" aria-modal="true" aria-labelledby="rwTitle">
+  <div class="rw-rays" aria-hidden="true"></div>
+  <div class="rw-card">
+    <div class="rw-rank" id="rwRank" hidden></div>
+    <h2 id="rwTitle">New sticker!</h2>
+    <div class="rw-stickers" id="rwStickers"></div>
+    <p class="rw-next" id="rwNext"></p>
+    <button class="btn primary big wide" type="button" id="rwOk">Awesome!</button>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
